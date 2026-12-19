@@ -1,0 +1,129 @@
+.selection-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-root);
+  padding: 2rem;
+  position: relative;
+}
+
+.selection-container {
+  width: 100%;
+  max-width: 800px;
+  position: relative;
+}
+
+.selection-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: 1px solid var(--border-primary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.813rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  margin-bottom: 2rem;
+  transition: all var(--transition-fast);
+}
+
+.selection-back:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.selection-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.selection-header h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.selection-header p {
+  font-size: 0.938rem;
+  color: var(--text-muted);
+}
+
+.selection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.selection-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: 2rem 1.5rem;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  text-align: center;
+  position: relative;
+  font-family: inherit;
+  color: inherit;
+}
+
+.selection-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-secondary);
+}
+
+.selection-card-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  margin: 0 auto 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  transition: transform var(--transition-base);
+}
+
+.selection-card:hover .selection-card-icon {
+  transform: scale(1.05);
+}
+
+.selection-card h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.selection-card p {
+  font-size: 0.813rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 1rem;
+}
+
+.selection-card-arrow {
+  font-size: 1.25rem;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+.selection-card:hover .selection-card-arrow {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .selection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .selection-header h1 {
+    font-size: 1.5rem;
+  }
+}

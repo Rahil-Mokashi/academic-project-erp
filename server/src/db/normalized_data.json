@@ -1,0 +1,282 @@
+[
+  {
+    "branch": "CSBS",
+    "groupNo": "1.0",
+    "title": "Smart Attendance System using Face Recognition",
+    "guide": "Dr. Demo Guide B",
+    "completionRate": 0.5,
+    "github": null,
+    "members": [
+      {
+        "name": "Meera Sample",
+        "prn": "RBT24DEMO001",
+        "rollNo": "D4001",
+        "div": "A"
+      },
+      {
+        "name": "Vihaan Example",
+        "prn": "RBT24DEMO002",
+        "rollNo": "D4002",
+        "div": "A"
+      },
+      {
+        "name": "Saanvi Testcase",
+        "prn": "RBT24DEMO003",
+        "rollNo": "D4003",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "CSBS",
+    "groupNo": "2.0",
+    "title": "IoT Based Water Quality Monitoring",
+    "guide": "Prof. Demo Guide C",
+    "completionRate": 0.35,
+    "github": null,
+    "members": [
+      {
+        "name": "Dev Demo",
+        "prn": "RBT24DEMO004",
+        "rollNo": "D4004",
+        "div": "A"
+      },
+      {
+        "name": "Kiara Sample",
+        "prn": "RBT24DEMO005",
+        "rollNo": "D4005",
+        "div": "A"
+      },
+      {
+        "name": "Sahil Example",
+        "prn": "RBT24DEMO006",
+        "rollNo": "D4006",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "CSBS",
+    "groupNo": "3.0",
+    "title": "AI Assistant for Student Queries",
+    "guide": "Dr. Demo Guide D",
+    "completionRate": 0.65,
+    "github": null,
+    "members": [
+      {
+        "name": "Diya Testcase",
+        "prn": "RBT24DEMO007",
+        "rollNo": "D4007",
+        "div": "A"
+      },
+      {
+        "name": "Rohan Demo",
+        "prn": "RBT24DEMO008",
+        "rollNo": "D4008",
+        "div": "A"
+      },
+      {
+        "name": "Anaya Sample",
+        "prn": "RBT24DEMO009",
+        "rollNo": "D4009",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "CSBS",
+    "groupNo": "4.0",
+    "title": "Supply Chain Tracking on Blockchain",
+    "guide": "Dr. Demo Guide A",
+    "completionRate": 1.0,
+    "github": null,
+    "members": [
+      {
+        "name": "Neel Example",
+        "prn": "RBT24DEMO010",
+        "rollNo": "D4010",
+        "div": "A"
+      },
+      {
+        "name": "Riya Testcase",
+        "prn": "RBT24DEMO011",
+        "rollNo": "D4011",
+        "div": "A"
+      },
+      {
+        "name": "Ishaan Demo",
+        "prn": "RBT24DEMO012",
+        "rollNo": "D4012",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "CSBS",
+    "groupNo": "5.0",
+    "title": "Campus Event Management Web Portal",
+    "guide": "Dr. Demo Guide B",
+    "completionRate": 0.2,
+    "github": null,
+    "members": [
+      {
+        "name": "Zoya Sample",
+        "prn": "RBT24DEMO013",
+        "rollNo": "D4013",
+        "div": "A"
+      },
+      {
+        "name": "Kabir Example",
+        "prn": "RBT24DEMO014",
+        "rollNo": "D4014",
+        "div": "A"
+      },
+      {
+        "name": "Isha Testcase",
+        "prn": "RBT24DEMO015",
+        "rollNo": "D4015",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "CIVIL",
+    "groupNo": "6.0",
+    "title": "Flood Risk Analytics for Urban Drainage",
+    "guide": "Prof. Demo Guide C",
+    "completionRate": 0.2,
+    "github": null,
+    "members": [
+      {
+        "name": "Arjun Demo",
+        "prn": "RBT24DEMO016",
+        "rollNo": "D4016",
+        "div": "A"
+      },
+      {
+        "name": "Tara Sample",
+        "prn": "RBT24DEMO017",
+        "rollNo": "D4017",
+        "div": "A"
+      },
+      {
+        "name": "Yash Example",
+        "prn": "RBT24DEMO018",
+        "rollNo": "D4018",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "CIVIL",
+    "groupNo": "7.0",
+    "title": "Recycled Aggregate Concrete Strength Study",
+    "guide": "Dr. Demo Guide D",
+    "completionRate": 0.8,
+    "github": null,
+    "members": [
+      {
+        "name": "Myra Testcase",
+        "prn": "RBT24DEMO019",
+        "rollNo": "D4019",
+        "div": "A"
+      },
+      {
+        "name": "Aarav Demo",
+        "prn": "RBT24DEMO020",
+        "rollNo": "D4020",
+        "div": "A"
+      },
+      {
+        "name": "Meera Sample",
+        "prn": "RBT24DEMO021",
+        "rollNo": "D4021",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "ENTC",
+    "groupNo": "8.0",
+    "title": "Solar Powered Sensor Node for Smart Farming",
+    "guide": "Dr. Demo Guide A",
+    "completionRate": 0.2,
+    "github": null,
+    "members": [
+      {
+        "name": "Vihaan Example",
+        "prn": "RBT24DEMO022",
+        "rollNo": "D4022",
+        "div": "A"
+      },
+      {
+        "name": "Saanvi Testcase",
+        "prn": "RBT24DEMO023",
+        "rollNo": "D4023",
+        "div": "A"
+      },
+      {
+        "name": "Dev Demo",
+        "prn": "RBT24DEMO024",
+        "rollNo": "D4024",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "COMP",
+    "groupNo": "9.0",
+    "title": "Deep Learning Based Plant Disease Detection",
+    "guide": "Dr. Demo Guide B",
+    "completionRate": 0.5,
+    "github": null,
+    "members": [
+      {
+        "name": "Kiara Sample",
+        "prn": "RBT24DEMO025",
+        "rollNo": "D4025",
+        "div": "A"
+      },
+      {
+        "name": "Sahil Example",
+        "prn": "RBT24DEMO026",
+        "rollNo": "D4026",
+        "div": "A"
+      },
+      {
+        "name": "Diya Testcase",
+        "prn": "RBT24DEMO027",
+        "rollNo": "D4027",
+        "div": "A"
+      }
+    ]
+  },
+  {
+    "branch": "COMP",
+    "groupNo": "10.0",
+    "title": "Healthcare Appointment Management Platform",
+    "guide": "Prof. Demo Guide C",
+    "completionRate": 0.8,
+    "github": null,
+    "members": [
+      {
+        "name": "Rohan Demo",
+        "prn": "RBT24DEMO028",
+        "rollNo": "D4028",
+        "div": "A"
+      },
+      {
+        "name": "Anaya Sample",
+        "prn": "RBT24DEMO029",
+        "rollNo": "D4029",
+        "div": "A"
+      },
+      {
+        "name": "Neel Example",
+        "prn": "RBT24DEMO030",
+        "rollNo": "D4030",
+        "div": "A"
+      }
+    ]
+  }
+]

@@ -1,0 +1,10 @@
+/* SignupPage imports LoginPage.css styles as the base.
+   Only signup-specific overrides go here. */
+
+.auth-container.signup {
+    max-width: 440px;
+}
+
+.auth-form.signup-form {
+    gap: 1rem;
+}

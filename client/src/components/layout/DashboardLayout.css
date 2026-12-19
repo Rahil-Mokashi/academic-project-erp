@@ -1,0 +1,331 @@
+/* ── App Shell ── */
+.app-shell {
+  height: 100dvh;
+  background: var(--bg-root);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Global Nav ── */
+.global-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 1.5rem;
+  height: 56px;
+  border-bottom: 1px solid var(--border-primary);
+  background: var(--bg-elevated);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  transition: background var(--transition-base), border-color var(--transition-base);
+}
+
+.global-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+  letter-spacing: 0.05em;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.global-search {
+  display: none;
+}
+
+/* ── Role Badge ── */
+.nav-role-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+}
+
+.nav-role-label {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.nav-role-branch {
+  color: var(--text-muted);
+}
+
+.global-search:focus-within {
+  border-color: var(--accent);
+}
+
+.global-search input {
+  border: none;
+  background: transparent;
+  font-size: 0.8125rem;
+  flex: 1;
+  padding: 0;
+  box-shadow: none;
+}
+
+.global-search input:focus {
+  box-shadow: none;
+}
+
+.global-nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  position: relative;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem;
+  font-weight: 450;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  transition: all var(--transition-fast);
+}
+
+.nav-pill:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.nav-pill.active {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.nav-pill-label {
+  display: inline;
+}
+
+.notif-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--error);
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+  padding-left: 0.5rem;
+  border-left: 1px solid var(--border-primary);
+}
+
+.theme-toggle {
+  color: var(--text-muted);
+}
+
+.theme-toggle:hover {
+  color: var(--text-primary);
+}
+
+.logout-btn {
+  color: var(--text-muted);
+}
+
+.logout-btn:hover {
+  color: var(--error);
+  background: var(--error-subtle);
+}
+
+/* ── Notifications Dropdown ── */
+.notifications-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xl);
+  z-index: 100;
+  animation: slideDown 0.15s ease-out;
+}
+
+.notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.notifications-header h4 {
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+}
+
+.notifications-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.notifications-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.notification-item {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background var(--transition-fast);
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-item:hover {
+  background: var(--bg-hover);
+}
+
+.notification-item.unread {
+  background: var(--accent-subtle);
+}
+
+.notification-item p {
+  font-size: 0.8125rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.notification-item span {
+  display: block;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* ── App Body (below header, fills remaining viewport) ── */
+.app-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* allow flex children to shrink below content size */
+}
+
+/* ── Page Content (non-sidebar pages: Home, Profile, Help, Expert) ── */
+.page-content {
+  flex: 1;
+  padding: 1.5rem 2rem;
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+  overflow-y: auto;
+}
+
+.page-heading {
+  margin-bottom: 1.5rem;
+}
+
+.page-heading h1 {
+  font-size: 1.5rem;
+  color: var(--text-primary);
+}
+
+.page-heading p {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .global-nav {
+    padding: 0 0.75rem;
+    height: 48px;
+  }
+
+  .global-search {
+    display: none;
+  }
+
+  .nav-pill-label {
+    display: none;
+  }
+
+  .nav-pill {
+    padding: 0.375rem;
+  }
+
+  .nav-actions {
+    margin-left: 0.25rem;
+    padding-left: 0.25rem;
+  }
+
+  .page-content {
+    padding: 0.75rem;
+  }
+
+  .page-heading h1 {
+    font-size: 1.25rem;
+  }
+
+  .notifications-dropdown {
+    width: calc(100vw - 2rem);
+    right: -0.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .global-nav-left {
+    gap: 0.5rem;
+  }
+
+  .logo {
+    font-size: 0.875rem;
+  }
+
+  .nav-links {
+    gap: 0;
+  }
+
+  .nav-pill {
+    padding: 0.25rem;
+  }
+
+  .page-content {
+    padding: 0.5rem;
+  }
+}

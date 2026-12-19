@@ -1,0 +1,10 @@
+{
+  "name": "@aprs/shared-validation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod validation schemas shared between the APRS client and server so request/response shapes cannot drift out of sync.",
+  "dependencies": {
+    "zod": "^4.3.6"
+  }
+}
