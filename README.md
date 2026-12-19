@@ -274,3 +274,7 @@ If you're on a restricted network (e.g., college Wi-Fi) that blocks `*.neon.tech
 
 ## 👥 Team
 Built by a team of 6-7 students for RSCOE.
+
+## 📄 License
+
+[MIT](LICENSE). Copyright (c) 2026 APRS contributors (RSCOE project team).
