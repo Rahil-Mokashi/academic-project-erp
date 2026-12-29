@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middleware/auth.middleware');
+const { loginLimiter, accountLimiter } = require('../middleware/rateLimits');
 const { validate } = require('../middleware/validate.middleware');
 const {
     signupSchema,
@@ -20,12 +21,12 @@ const {
     resetPassword,
 } = require('../controllers/auth.controller');
 
-router.post('/signup', validate({ body: signupSchema }), signup);
-router.post('/login', validate({ body: loginSchema }), login);
-router.post('/refresh', validate({ body: refreshTokenSchema }), refresh);
-router.post('/logout', logout);
-router.patch('/update-password', authenticate, validate({ body: updatePasswordSchema }), updatePassword);
-router.post('/forgot-password', validate({ body: forgotPasswordSchema }), forgotPassword);
-router.post('/reset-password/:token', validate({ body: resetPasswordSchema }), resetPassword);
+router.post('/signup', accountLimiter, validate({ body: signupSchema }), signup);
+router.post('/login', loginLimiter, validate({ body: loginSchema }), login);
+router.post('/refresh', loginLimiter, validate({ body: refreshTokenSchema }), refresh);
+router.post('/logout', loginLimiter, logout);
+router.patch('/update-password', loginLimiter, authenticate, validate({ body: updatePasswordSchema }), updatePassword);
+router.post('/forgot-password', accountLimiter, validate({ body: forgotPasswordSchema }), forgotPassword);
+router.post('/reset-password/:token', accountLimiter, validate({ body: resetPasswordSchema }), resetPassword);
 
 module.exports = router;

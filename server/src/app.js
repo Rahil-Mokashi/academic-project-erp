@@ -1,9 +1,9 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
 const logger = require('./utils/logger');
 const requestLogger = require('./middleware/requestLogger');
+const { globalLimiter, uploadLimiter, projectWriteLimiter } = require('./middleware/rateLimits');
 const { sanitizeInput, preventParamPollution } = require('./middleware/security');
 
 // Import routes
@@ -20,6 +20,11 @@ const reportRoutes = require('./routes/report.routes');
 const categoryRoutes = require('./routes/category.routes');
 
 const app = express();
+
+// Behind a proxy (Render sets one), the client address is in X-Forwarded-For.
+// TRUST_PROXY is the number of proxies to trust; leave it unset when there is
+// none, or clients could fake their address and dodge the rate limits.
+app.set('trust proxy', Number(process.env.TRUST_PROXY) || false);
 
 // ─── Request Logging ───
 app.use(requestLogger);
@@ -42,42 +47,8 @@ app.use(cors({
     credentials: true,
 }));
 
-// Global rate limiter
-const globalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 200,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { message: 'Too many requests, please try again later.' },
-});
+// Rate limits: see middleware/rateLimits.js
 app.use(globalLimiter);
-
-// Stricter rate limit for auth endpoints
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: process.env.NODE_ENV === 'development' ? 100 : 10,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { message: 'Too many authentication attempts, please try again later.' },
-});
-
-// File upload rate limit
-const uploadLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 20,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { message: 'Too many upload requests, please try again later.' },
-});
-
-// Project write rate limit (create/update/delete)
-const projectWriteLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 30,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { message: 'Too many project write requests, please try again later.' },
-});
 
 // Body parsing (JSON only, multipart handled by custom middleware)
 app.use(express.json({ limit: '1mb' }));
@@ -97,7 +68,7 @@ app.get('/health', (req, res) => {
 });
 
 // ─── Routes ───
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectWriteLimiter, projectRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/users', userRoutes);
