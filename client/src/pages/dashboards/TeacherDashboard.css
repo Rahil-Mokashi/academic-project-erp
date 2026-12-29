@@ -1035,3 +1035,34 @@
         align-items: flex-start;
     }
 }
+
+/* ── Account approvals (admin) ── */
+.approval-list {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.approval-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+}
+
+.approval-row span,
+.approval-row small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.approval-actions {
+  display: flex;
+  gap: 0.5rem;
+}

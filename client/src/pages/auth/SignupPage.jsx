@@ -60,8 +60,8 @@ const SignupPage = () => {
     setLoading(true)
 
     try {
-      await authAPI.signup(parsed.data)
-      toast.success('Account created successfully!')
+      const { data } = await authAPI.signup(parsed.data)
+      toast.success(data.message, { duration: role === 'student' ? 3000 : 8000 })
       navigate('/login')
     } catch (error) {
       toast.error(error.response?.data?.message || 'Error signing up. Please try again.')
@@ -93,7 +93,7 @@ const SignupPage = () => {
 
         <div className="auth-header">
           <h1>{roleTitles[role] || 'Sign Up'}</h1>
-          <p>Create your account to get started</p>
+          <p>{role === 'student' ? 'Create your account to get started' : 'An admin approves new teacher and expert accounts before the first sign-in'}</p>
         </div>
 
         <form className="auth-form signup-form" onSubmit={handleSubmit}>

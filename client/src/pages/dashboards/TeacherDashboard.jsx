@@ -26,12 +26,14 @@ import {
   ChevronLeft,
   ChevronRight,
   FolderOpen,
-  Tag
+  Tag,
+  UserCheck
 } from 'lucide-react'
 import './TeacherDashboard.css'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import AppSidebar from '../../components/layout/AppSidebar'
 import Button from '../../components/ui/Button'
+import ApprovalsPanel from './ApprovalsPanel'
 import DocPreview from '../../components/ui/DocPreview'
 import { useAuth } from '../../context/AuthContext'
 import { studentAPI, projectAPI, feedbackAPI, analyticsAPI, reportAPI, categoryAPI } from '../../services/api'
@@ -109,6 +111,9 @@ const TeacherDashboard = () => {
 
   // FR9: Mentor requests (projects requesting this teacher)
   const [mentorRequests, setMentorRequests] = useState([])
+
+  // Admin: teacher and expert accounts waiting for approval
+  const [approvalCount, setApprovalCount] = useState(0)
 
   // Category management
   const [categories, setCategories] = useState([])
@@ -561,6 +566,7 @@ const TeacherDashboard = () => {
             { id: 'reviews', label: 'Review Queue', icon: BookOpen, badge: reviewQueue.length },
             { id: 'deadlines', label: 'Deadlines', icon: Calendar },
             { id: 'mentors', label: 'Mentor Requests', icon: Users, badge: mentorRequests.length },
+            ...(user?.role === 'admin' ? [{ id: 'approvals', label: 'Approvals', icon: UserCheck, badge: approvalCount }] : []),
             { id: 'reports', label: 'Reports', icon: BarChart3 },
             { id: 'announcements', label: 'Announcements', icon: Bell },
             { id: 'branch', label: 'Change Branch', icon: Building2, separator: false },
@@ -804,6 +810,10 @@ const TeacherDashboard = () => {
               </div>
             )}
           </section>
+
+          {user?.role === 'admin' && (
+            <ApprovalsPanel hidden={activeSection !== 'approvals'} onCount={setApprovalCount} />
+          )}
 
           {/* FR29: Reports */}
           <section className="student-table-card" id="reports" style={{ display: activeSection === 'reports' ? 'block' : 'none' }}>

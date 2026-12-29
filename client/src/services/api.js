@@ -196,6 +196,12 @@ export const reportAPI = {
     student: (id) => api.get(`/reports/student/${id}`),
 };
 
+// ─── Admin API ───
+export const adminAPI = {
+    getApprovals: () => api.get('/admin/approvals'),
+    decide: (id, action) => api.patch(`/admin/approvals/${id}`, { action }),
+};
+
 // ─── Category API ───
 export const categoryAPI = {
     getAll: (params) => api.get('/categories', { params }),
