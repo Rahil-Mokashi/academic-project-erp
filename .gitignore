@@ -36,8 +36,6 @@ Thumbs.db
 # Vite
 .vite/
 
-# Drizzle migrations
-server/drizzle/
 
 # Package manager
 /.pnp

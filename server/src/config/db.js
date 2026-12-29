@@ -17,11 +17,19 @@ function getDB() {
     return db;
 }
 
+/**
+ * Use an already-open database instead of Neon. Only the test suite and
+ * demo mode call this, with an in-memory Postgres (see embeddedDb.js).
+ */
+function useDatabase(instance) {
+    db = instance;
+}
+
 async function testConnection() {
     try {
         const database = getDB();
         await database.execute('SELECT 1 as connected');
-        logger.db('Connected to Neon PostgreSQL database — ready');
+        logger.db('Connected to PostgreSQL database — ready');
         return true;
     } catch (err) {
         logger.error('DB', 'Database connection failed', err);
@@ -29,4 +37,4 @@ async function testConnection() {
     }
 }
 
-module.exports = { getDB, testConnection };
+module.exports = { getDB, useDatabase, testConnection };

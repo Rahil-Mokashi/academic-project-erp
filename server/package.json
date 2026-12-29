@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node -r ./scripts/dns-fix.js src/index.js",
     "dev": "node --watch -r ./scripts/dns-fix.js src/index.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
     "db:migrate": "node -r ./scripts/dns-fix.js scripts/migrate.js",
     "db:push": "node -r ./scripts/dns-fix.js ./node_modules/drizzle-kit/bin.cjs push",
     "db:studio": "node -r ./scripts/dns-fix.js ./node_modules/drizzle-kit/bin.cjs studio",
@@ -33,6 +34,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "drizzle-kit": "^0.31.10",
     "pg": "^8.20.0"
   }

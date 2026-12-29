@@ -15,7 +15,9 @@ export const signupSchema = z.object({
         .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
         .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
         .regex(/[0-9]/, 'Password must contain at least one number'),
-    role: z.enum(['student', 'teacher', 'expert', 'admin']).optional().default('student'),
+    // 'admin' is deliberately absent: admins are created with
+    // server/scripts/create-admin.js, never through the public sign-up form.
+    role: z.enum(['student', 'teacher', 'expert']).optional().default('student'),
     branch: z.string().max(50).optional(),
     prn: z.string().max(50).optional(),
     mobile: z.string().max(20).optional(),
