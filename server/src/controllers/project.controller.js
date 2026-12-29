@@ -3,6 +3,7 @@ const { getDB } = require('../config/db');
 const { projects, projectPhases, projectFiles, projectMembers, users, notifications, projectCategories } = require('../db/schema');
 const { uploadToR2, deleteFromR2 } = require('../middleware/upload');
 const logger = require('../utils/logger');
+const { isStaff, belongsTo, visibleTo, findVisibleProject, isOnTeam, canEditProject } = require('../policies/project.policy');
 
 const PHASE_NAMES = [
     'Idea & Proposal',
@@ -172,35 +173,7 @@ const getAllProjects = async (req, res) => {
             }
         }
 
-        // If the user is student, show public, department-visible (same branch), or their own
-        if (req.user && req.user.role === 'student') {
-            const [student] = await db.select({ branch: users.branch }).from(users).where(eq(users.id, req.user.id)).limit(1);
-            const studentBranch = student?.branch;
-
-            // Get user's accepted group project IDs
-            const memberships = await db.select({ projectId: projectMembers.projectId })
-                .from(projectMembers)
-                .where(and(
-                    eq(projectMembers.userId, req.user.id),
-                    eq(projectMembers.status, 'accepted')
-                ));
-            const memberProjectIds = memberships.map(m => m.projectId);
-
-            const visibilityConditions = [
-                eq(projects.visibility, 'public'),
-                eq(projects.studentId, req.user.id),
-            ];
-            if (memberProjectIds.length > 0) {
-                visibilityConditions.push(inArray(projects.id, memberProjectIds));
-            }
-            if (studentBranch) {
-                // Allow department-visible projects from same branch
-                visibilityConditions.push(
-                    and(eq(projects.visibility, 'department'), sql`EXISTS (SELECT 1 FROM users u WHERE u.id = ${projects.studentId} AND u.branch = ${studentBranch})`)
-                );
-            }
-            conditions.push(or(...visibilityConditions));
-        }
+        conditions.push(visibleTo(req.user));
 
         const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -270,24 +243,9 @@ const getProjectsByStudent = async (req, res) => {
         const db = getDB();
         const studentId = parseInt(req.params.studentId);
 
-        const memberships = await db.select({
-            projectId: projectMembers.projectId
-        })
-            .from(projectMembers)
-            .where(and(
-                eq(projectMembers.userId, studentId),
-                eq(projectMembers.status, 'accepted')
-            ));
-        const memberProjectIds = memberships.map(m => m.projectId);
-
-        const orConditions = [eq(projects.studentId, studentId)];
-        if (memberProjectIds.length > 0) {
-            orConditions.push(inArray(projects.id, memberProjectIds));
-        }
-
         const projectList = await db.select()
             .from(projects)
-            .where(or(...orConditions))
+            .where(and(belongsTo(studentId), visibleTo(req.user)))
             .orderBy(desc(projects.createdAt));
 
         // Get phases for each project
@@ -345,7 +303,7 @@ const getProjectById = async (req, res) => {
         })
             .from(projects)
             .leftJoin(users, eq(projects.studentId, users.id))
-            .where(eq(projects.id, projectId))
+            .where(and(eq(projects.id, projectId), visibleTo(req.user)))
             .limit(1);
 
         if (!project) {
@@ -365,12 +323,23 @@ const getProjectById = async (req, res) => {
             id: projectMembers.id,
             userId: projectMembers.userId,
             roleInGroup: projectMembers.roleInGroup,
+            status: projectMembers.status,
             username: users.username,
             email: users.email,
         })
             .from(projectMembers)
             .leftJoin(users, eq(projectMembers.userId, users.id))
             .where(eq(projectMembers.projectId, projectId));
+
+        // Contact details and unanswered invitations are for the team and staff.
+        if (!isStaff(req.user) && !(await isOnTeam(db, req.user, projectId))) {
+            const { studentEmail, ...publicProject } = project;
+            const accepted = members.filter((m) => m.status === 'accepted').map(({ email, ...m }) => m);
+            return res.status(200).json({
+                message: 'Project retrieved successfully',
+                project: { ...publicProject, phases, files, members: accepted },
+            });
+        }
 
         res.status(200).json({
             message: 'Project retrieved successfully',
@@ -397,8 +366,8 @@ const updateProject = async (req, res) => {
         }
 
         // Only owner or teacher can update
-        if (req.user.role === 'student' && project.studentId !== req.user.id) {
-            return res.status(403).json({ message: 'You can only update your own projects.' });
+        if (!canEditProject(req.user, project)) {
+            return res.status(403).json({ message: 'You are not allowed to change this project.' });
         }
 
         const updateData = { updatedAt: new Date() };
@@ -437,8 +406,8 @@ const deleteProject = async (req, res) => {
             return res.status(404).json({ message: 'Project not found.' });
         }
 
-        if (req.user.role === 'student' && project.studentId !== req.user.id) {
-            return res.status(403).json({ message: 'You can only delete your own projects.' });
+        if (!canEditProject(req.user, project)) {
+            return res.status(403).json({ message: 'You are not allowed to delete this project.' });
         }
 
         // Delete files from R2
@@ -505,8 +474,8 @@ const updateProjectPhase = async (req, res) => {
         if (!project) {
             return res.status(404).json({ message: 'Project not found.' });
         }
-        if (req.user.role === 'student' && project.studentId !== req.user.id) {
-            return res.status(403).json({ message: 'You can only update your own project phases.' });
+        if (!canEditProject(req.user, project)) {
+            return res.status(403).json({ message: 'You are not allowed to change this project.' });
         }
 
         const phaseNumber = parseInt(phase);
@@ -566,8 +535,8 @@ const updateProjectPhases = async (req, res) => {
         if (!project) {
             return res.status(404).json({ message: 'Project not found.' });
         }
-        if (req.user.role === 'student' && project.studentId !== req.user.id) {
-            return res.status(403).json({ message: 'You can only update your own project phases.' });
+        if (!canEditProject(req.user, project)) {
+            return res.status(403).json({ message: 'You are not allowed to change this project.' });
         }
 
         for (const phaseData of phases) {
@@ -876,7 +845,7 @@ async function forkProject(req, res) {
         const userId = req.user.id;
 
         // Get source project
-        const [source] = await db.select().from(projects).where(eq(projects.id, sourceId)).limit(1);
+        const source = await findVisibleProject(db, req.user, sourceId);
         if (!source) return res.status(404).json({ message: 'Source project not found.' });
         if (!['approved', 'archived'].includes(source.status)) {
             return res.status(400).json({ message: 'Only approved or archived projects can be forked.' });
@@ -1233,6 +1202,8 @@ async function getOverduePhases(req, res) {
             eq(projectPhases.completed, false),
             lt(projectPhases.deadline, now),
         ];
+        // Students see their own teams' overdue phases; the route admits only students and staff.
+        if (!isStaff(req.user)) conditions.push(belongsTo(req.user.id));
 
         // Build query
         const overdue = await db.select({
@@ -1270,7 +1241,8 @@ async function getOverduePhases(req, res) {
 
 /**
  * GET /api/portfolio/:userId
- * Public shareable portfolio for a student.
+ * A student's portfolio for signed-in users: public projects only, even when
+ * a private one has been approved.
  */
 async function getPortfolio(req, res) {
     try {
@@ -1289,22 +1261,6 @@ async function getPortfolio(req, res) {
 
         if (!user) return res.status(404).json({ message: 'User not found.' });
 
-        // Get public/approved projects
-        const memberships = await db.select({
-            projectId: projectMembers.projectId
-        })
-            .from(projectMembers)
-            .where(and(
-                eq(projectMembers.userId, userId),
-                eq(projectMembers.status, 'accepted')
-            ));
-        const memberProjectIds = memberships.map(m => m.projectId);
-
-        const orConditions = [eq(projects.studentId, userId)];
-        if (memberProjectIds.length > 0) {
-            orConditions.push(inArray(projects.id, memberProjectIds));
-        }
-
         const userProjects = await db.select({
             id: projects.id,
             uniqueProjectId: projects.uniqueProjectId,
@@ -1317,10 +1273,7 @@ async function getPortfolio(req, res) {
             sponsoredBy: projects.sponsoredBy,
         })
             .from(projects)
-            .where(and(
-                or(...orConditions),
-                or(eq(projects.visibility, 'public'), eq(projects.status, 'approved'))
-            ))
+            .where(and(belongsTo(userId), eq(projects.visibility, 'public')))
             .orderBy(desc(projects.createdAt));
 
         // Get phases for each project

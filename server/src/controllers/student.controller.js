@@ -1,7 +1,8 @@
-const { eq, and, desc, count, or, inArray } = require('drizzle-orm');
+const { eq, and, desc } = require('drizzle-orm');
 const { getDB } = require('../config/db');
 const { users, projects, projectPhases, feedback, projectMembers } = require('../db/schema');
 const logger = require('../utils/logger');
+const { belongsTo, canViewStudentRecords } = require('../policies/project.policy');
 
 /**
  * GET /api/students/branch/:branch
@@ -127,24 +128,13 @@ const getStudentSkills = async (req, res) => {
         const db = getDB();
         const studentId = parseInt(req.params.id);
 
-        const memberships = await db.select({
-            projectId: projectMembers.projectId
-        })
-            .from(projectMembers)
-            .where(and(
-                eq(projectMembers.userId, studentId),
-                eq(projectMembers.status, 'accepted')
-            ));
-        const memberProjectIds = memberships.map(m => m.projectId);
-
-        const orConditions = [eq(projects.studentId, studentId)];
-        if (memberProjectIds.length > 0) {
-            orConditions.push(inArray(projects.id, memberProjectIds));
+        if (!canViewStudentRecords(req.user, studentId)) {
+            return res.status(403).json({ message: 'You can only see your own analytics.' });
         }
 
         const studentProjects = await db.select()
             .from(projects)
-            .where(or(...orConditions));
+            .where(belongsTo(studentId));
 
         // Aggregate domain tags
         const skillMap = {};

@@ -1,7 +1,8 @@
 const { eq, desc } = require('drizzle-orm');
 const { getDB } = require('../config/db');
-const { feedback, users, projects, notifications } = require('../db/schema');
+const { feedback, users, notifications } = require('../db/schema');
 const logger = require('../utils/logger');
+const { findVisibleProject, isOnTeam } = require('../policies/project.policy');
 
 /**
  * POST /api/feedback
@@ -13,7 +14,7 @@ const createFeedback = async (req, res) => {
         const reviewerId = req.user.id;
 
         // Verify project exists
-        const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
+        const project = await findVisibleProject(db, req.user, projectId);
         if (!project) {
             logger.warn('FEEDBACK', `Project id=${projectId} not found for feedback submission`);
             return res.status(404).json({ message: 'Project not found.' });
@@ -53,6 +54,12 @@ const getFeedbackByProject = async (req, res) => {
     try {
         const db = getDB();
         const projectId = parseInt(req.params.projectId);
+
+        // Review comments are for the team, staff and experts, not for other students.
+        const allowed = req.user.role === 'student'
+            ? await isOnTeam(db, req.user, projectId)
+            : await findVisibleProject(db, req.user, projectId);
+        if (!allowed) return res.status(404).json({ message: 'Project not found.' });
 
         const feedbackList = await db.select({
             id: feedback.id,

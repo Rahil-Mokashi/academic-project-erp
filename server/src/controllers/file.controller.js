@@ -3,6 +3,7 @@ const { getDB } = require('../config/db');
 const { projectFiles, projects } = require('../db/schema');
 const { uploadToR2, getDownloadUrl, deleteFromR2 } = require('../middleware/upload');
 const logger = require('../utils/logger');
+const { findVisibleProject, canEditProject } = require('../policies/project.policy');
 
 /**
  * POST /api/files/upload
@@ -22,7 +23,7 @@ const uploadFile = async (req, res) => {
             return res.status(404).json({ message: 'Project not found.' });
         }
 
-        if (req.user.role === 'student' && project.studentId !== req.user.id) {
+        if (!canEditProject(req.user, project)) {
             return res.status(403).json({ message: 'You can only upload files to your own projects.' });
         }
 
@@ -69,7 +70,7 @@ const getFileUrl = async (req, res) => {
             .where(eq(projectFiles.r2Key, `projects/${r2Key}`))
             .limit(1);
 
-        if (!file) {
+        if (!file || !(await findVisibleProject(db, req.user, file.projectId))) {
             return res.status(404).json({ message: 'File not found.' });
         }
 
@@ -110,7 +111,7 @@ const deleteFile = async (req, res) => {
 
         // Check ownership
         const [project] = await db.select().from(projects).where(eq(projects.id, file.projectId)).limit(1);
-        if (req.user.role === 'student' && project && project.studentId !== req.user.id) {
+        if (!project || !canEditProject(req.user, project)) {
             return res.status(403).json({ message: 'You can only delete your own files.' });
         }
 
@@ -141,7 +142,7 @@ const getFileUrlById = async (req, res) => {
             .where(eq(projectFiles.id, fileId))
             .limit(1);
 
-        if (!file) {
+        if (!file || !(await findVisibleProject(db, req.user, file.projectId))) {
             return res.status(404).json({ message: 'File not found.' });
         }
 

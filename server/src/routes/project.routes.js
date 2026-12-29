@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 const { validate } = require('../middleware/validate.middleware');
 const { parseMultipartFiles } = require('../middleware/upload');
+const { requireNumericId } = require('../middleware/params');
 const {
     createProjectSchema,
     updateProjectSchema,
@@ -36,11 +37,13 @@ const {
     uploadPhaseFile,
 } = require('../controllers/project.controller');
 
+for (const name of ['id', 'phaseId', 'studentId']) router.param(name, requireNumericId);
+
 // Search must come before :id to avoid conflict
 router.get('/search', authenticate, searchProjects);
 
 // FR15: Overdue phases
-router.get('/overdue', authenticate, getOverduePhases);
+router.get('/overdue', authenticate, authorize('student', 'teacher', 'admin'), getOverduePhases);
 
 // FR7: Group invitations
 router.get('/invitations/me', authenticate, getMyInvitations);

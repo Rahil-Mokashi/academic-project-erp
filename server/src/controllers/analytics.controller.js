@@ -1,7 +1,8 @@
-const { eq, and, desc, count, avg, inArray, or } = require('drizzle-orm');
+const { eq, and, desc, count, inArray } = require('drizzle-orm');
 const { getDB } = require('../config/db');
-const { users, projects, projectPhases, projectFiles, feedback, projectMembers } = require('../db/schema');
+const { users, projects, projectPhases, projectFiles, feedback } = require('../db/schema');
 const logger = require('../utils/logger');
+const { isStaff, belongsTo, visibleTo, canViewStudentRecords } = require('../policies/project.policy');
 
 /**
  * GET /api/analytics/skills/:userId
@@ -11,24 +12,13 @@ const getSkillRadar = async (req, res) => {
         const db = getDB();
         const userId = parseInt(req.params.userId);
 
-        const memberships = await db.select({
-            projectId: projectMembers.projectId
-        })
-            .from(projectMembers)
-            .where(and(
-                eq(projectMembers.userId, userId),
-                eq(projectMembers.status, 'accepted')
-            ));
-        const memberProjectIds = memberships.map(m => m.projectId);
-
-        const orConditions = [eq(projects.studentId, userId)];
-        if (memberProjectIds.length > 0) {
-            orConditions.push(inArray(projects.id, memberProjectIds));
+        if (!canViewStudentRecords(req.user, userId)) {
+            return res.status(403).json({ message: 'You can only see your own analytics.' });
         }
 
         const studentProjects = await db.select()
             .from(projects)
-            .where(or(...orConditions));
+            .where(belongsTo(userId));
 
         const skillMap = {};
         for (const project of studentProjects) {
@@ -157,6 +147,7 @@ const getTopStudents = async (req, res) => {
         })
             .from(projects)
             .leftJoin(users, eq(projects.studentId, users.id))
+            .where(visibleTo(req.user))
             .orderBy(desc(projects.stars));
 
         // Filter by domain if provided
@@ -176,7 +167,7 @@ const getTopStudents = async (req, res) => {
                 studentMap[p.studentId] = {
                     studentId: p.studentId,
                     studentName: p.studentName,
-                    studentEmail: p.studentEmail,
+                    ...(isStaff(req.user) ? { studentEmail: p.studentEmail } : {}),
                     branch: p.studentBranch,
                     totalStars: 0,
                     projectCount: 0,
@@ -300,22 +291,11 @@ const getStudentAnalyticsSummary = async (req, res) => {
         const db = getDB();
         const userId = parseInt(req.params.userId);
 
-        const memberships = await db.select({
-            projectId: projectMembers.projectId
-        })
-            .from(projectMembers)
-            .where(and(
-                eq(projectMembers.userId, userId),
-                eq(projectMembers.status, 'accepted')
-            ));
-        const memberProjectIds = memberships.map(m => m.projectId);
-
-        const orConditions = [eq(projects.studentId, userId)];
-        if (memberProjectIds.length > 0) {
-            orConditions.push(inArray(projects.id, memberProjectIds));
+        if (!canViewStudentRecords(req.user, userId)) {
+            return res.status(403).json({ message: 'You can only see your own analytics.' });
         }
 
-        const studentProjects = await db.select().from(projects).where(or(...orConditions));
+        const studentProjects = await db.select().from(projects).where(belongsTo(userId));
 
         const statusCounts = {};
         let totalStars = 0;
