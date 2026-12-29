@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import { useAuth } from '../../context/AuthContext'
 import { projectAPI, notificationAPI } from '../../services/api'
-import { FolderOpen, Clock, CheckCircle, Users, BookOpen, BarChart2, Bell } from 'lucide-react'
+import { FolderOpen, Clock, CheckCircle, Users, BookOpen, BarChart2, Bell, BadgeCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import './HomeDashboard.css'
 
@@ -33,6 +33,7 @@ const roleLinks = {
   student: [
     { label: 'My Projects', path: '/student', icon: FolderOpen },
     { label: 'Task Board', path: '/student', icon: CheckCircle },
+    { label: 'Skill Passport', path: '/passport', icon: BadgeCheck },
     { label: 'My Profile', path: '/profile', icon: Users },
   ],
   teacher: [

@@ -132,7 +132,7 @@ A cloud-based web application that serves as a private repository for the colleg
 
 ### 3.7 Analytics & Placement
 
-- ✅ **FR24 - Skill Radar Charts:** Generate visual skill profiles (Radar/Spider charts) for each student based on:
+- 🔄 **FR24 - Skill Radar Charts** *(replaced on every page by the Skill Passport, section 10.3; the old API route still answers)***:** Generate visual skill profiles (Radar/Spider charts) for each student based on:
   - Domain tags from their projects
   - Rubric scores from teacher/expert evaluations
   - Number of completed phases
@@ -143,7 +143,7 @@ A cloud-based web application that serves as a private repository for the colleg
   - Average rubric scores
   - Domain distribution (pie/bar chart)
   - Year-over-year comparison
-- 🔧 **FR27 - Student Portfolio View:** Students get an auto-generated portfolio page showing all their projects, skills radar, total stars, feedback summary — shareable via a public link for placement interviews.
+- ✅ **FR27 - Student Portfolio and Skill Passport:** Signed-in users can open a student's portfolio (public projects only). For recruiters, the student can create and switch off a share link to a one-page Skill Passport with name, branch, skills, evidence and public projects.
 
 ### 3.8 Admin & College Management
 
@@ -466,12 +466,17 @@ completed ──(semester ends)──→ archived
 
 The `stars` column counts completed phases (0–6). It is shown as "phases complete", never as a rating. Review ratings (1–5 stars) are separate: half the average of the 0–10 rubric scores, rounded (`shared/scoring.js`).
 
-### 10.3 Skill Radar Dimensions
+### 10.3 Skill Passport States
 
-Radar chart axes are dynamically generated from:
-1. Domain tags across all student projects (e.g., IoT, ML, Web Dev)
-2. Weighted by rubric scores from evaluations
-3. Normalized to 0–100 scale
+The radar added tag counts, phase counts and rubric totals together, so its numbers had no meaning as a skill level. The passport shows evidence instead (`server/src/services/skillPassport.js`):
+
+| State | Meaning |
+|---|---|
+| Claimed | On the profile, or tagged on a project with no completed phase |
+| Built | Tagged on a project with at least one completed phase |
+| Reviewed | The same project also has a rubric review |
+
+There is no percentage and no level. A review scores the project, not one person's skill, and group work is shown as shared. A share link is a random token; only its SHA-256 hash is stored.
 
 ### 10.4 Rubric Scoring Template
 

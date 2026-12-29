@@ -62,7 +62,7 @@ export const updateProfileSchema = z.object({
     username: z.string().min(2).max(100).optional(),
     bio: z.string().max(500).optional(),
     mobile: z.string().max(20).optional(),
-    skills: z.array(z.string()).optional(),
+    skills: z.array(z.string().trim().min(1).max(60)).max(30, 'List at most 30 skills').optional(),
     year: z.string().max(10).optional(),
     prn: z.string().max(50).optional(),
 });

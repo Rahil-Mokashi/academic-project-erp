@@ -7,8 +7,9 @@ import PhaseTrack from '../../components/ui/PhaseTrack'
 import ReviewCard from '../../components/ui/ReviewCard'
 import Skeleton from '../../components/ui/Skeleton'
 import StatusChip from '../../components/ui/StatusChip'
+import SkillEvidence from '../../components/ui/SkillEvidence'
 import { ScoreScale, ScoreSummary } from '../../components/ui/ScoreScale'
-import { feedbackAPI, projectAPI } from '../../services/api'
+import { feedbackAPI, passportAPI, projectAPI } from '../../services/api'
 import { formatDateIST } from '../../utils/date'
 
 const CRITERIA = [
@@ -27,6 +28,7 @@ const StudentReviewDialog = ({ student, initialProjectId, onClose, onPreview }) 
   const [scores, setScores] = useState({})
   const [comment, setComment] = useState('')
   const [saving, setSaving] = useState(false)
+  const [skills, setSkills] = useState([])
 
   useEffect(() => {
     projectAPI.getByStudent(student.id)
@@ -36,6 +38,11 @@ const StudentReviewDialog = ({ student, initialProjectId, onClose, onPreview }) 
       })
       .catch(() => { setProjects([]); toast.error('Could not load this student\'s projects.') })
   }, [student.id])
+
+  const loadSkills = useCallback(() => passportAPI.get(student.id)
+    .then(({ data }) => setSkills(data.passport.skills))
+    .catch(() => {}), [student.id])
+  useEffect(() => { loadSkills() }, [loadSkills])
 
   const loadReviews = useCallback(async () => {
     if (!projectId) return
@@ -61,7 +68,7 @@ const StudentReviewDialog = ({ student, initialProjectId, onClose, onPreview }) 
       toast.success('Review saved. The student has been notified.')
       setScores({})
       setComment('')
-      await loadReviews()
+      await Promise.all([loadReviews(), loadSkills()])
     } catch (error) {
       toast.error(error.response?.data?.message || 'The review was not saved. Please try again.')
     } finally {
@@ -110,6 +117,12 @@ const StudentReviewDialog = ({ student, initialProjectId, onClose, onPreview }) 
                     ))}
                   </ul>
                 )}
+              </>
+            )}
+            {skills.length > 0 && (
+              <>
+                <h4>Skills and the work behind them</h4>
+                <SkillEvidence skills={skills} openFirst={false} />
               </>
             )}
           </div>

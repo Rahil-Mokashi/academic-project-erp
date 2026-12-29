@@ -30,10 +30,10 @@ function getDomainTags(title) {
         tags.add('IoT');
         tags.add('Embedded Systems');
     }
-    if (t.includes('ai') || t.includes('artificial intelligence') || t.includes('ml') || t.includes('machine learning') || t.includes('deep learning') || t.includes('neural')) {
+    if (/\bai\b/.test(t) || t.includes('artificial intelligence') || /\bml\b/.test(t) || t.includes('machine learning') || t.includes('deep learning') || t.includes('neural')) {
         tags.add('AI/ML');
     }
-    if (t.includes('vision') || t.includes('dyskinesia') || t.includes('image') || t.includes('detection') || t.includes('analytics')) {
+    if (t.includes('vision') || t.includes('recognition') || t.includes('dyskinesia') || t.includes('image') || t.includes('detection') || t.includes('analytics')) {
         tags.add('Computer Vision');
     }
     if (t.includes('healthcare') || t.includes('medical') || t.includes('healing') || t.includes('safety') || t.includes('women')) {

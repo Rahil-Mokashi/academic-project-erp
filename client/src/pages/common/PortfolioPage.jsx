@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { User, Folder, CheckCircle, ArrowLeft } from 'lucide-react'
-import { portfolioAPI } from '../../services/api'
+import { passportAPI, portfolioAPI } from '../../services/api'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import Button from '../../components/ui/Button'
 import PhaseTrack from '../../components/ui/PhaseTrack'
+import SkillEvidence from '../../components/ui/SkillEvidence'
 import StatusChip from '../../components/ui/StatusChip'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
@@ -15,6 +16,7 @@ const PortfolioPage = () => {
     const { logout } = useAuth()
     const [portfolio, setPortfolio] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [skills, setSkills] = useState([])
 
     useEffect(() => {
         const fetchPortfolio = async () => {
@@ -28,6 +30,7 @@ const PortfolioPage = () => {
             }
         }
         fetchPortfolio()
+        passportAPI.get(userId).then(({ data }) => setSkills(data.passport.skills)).catch(() => {})
     }, [userId])
 
     const handleLogout = async () => {
@@ -76,13 +79,6 @@ const PortfolioPage = () => {
                                 {user.branch} · {user.year || 'N/A'}
                             </p>
                             {user.bio && <p style={{ margin: 0 }}>{user.bio}</p>}
-                            {user.skills && user.skills.length > 0 && (
-                                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-                                    {user.skills.map((s, i) => (
-                                        <span key={i} style={{ padding: '2px 10px', background: 'var(--accent-subtle)', borderRadius: '20px', fontSize: '0.8125rem' }}>{s}</span>
-                                    ))}
-                                </div>
-                            )}
                         </div>
                     </div>
 
@@ -100,6 +96,13 @@ const PortfolioPage = () => {
                             </div>
                         ))}
                     </div>
+
+                    {skills.length > 0 && (
+                        <section style={{ marginBottom: '24px' }}>
+                            <h2 style={{ marginBottom: '12px' }}>Skills</h2>
+                            <SkillEvidence skills={skills} openFirst={false} />
+                        </section>
+                    )}
 
                     {/* Projects */}
                     <h2 style={{ marginBottom: '16px' }}>Projects</h2>

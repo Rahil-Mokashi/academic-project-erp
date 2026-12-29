@@ -16,6 +16,7 @@ import ProtectedRoute from './components/auth/ProtectedRoute'
 import PublicOnlyRoute from './components/auth/PublicOnlyRoute'
 import NotFound from './pages/common/NotFound'
 import PortfolioPage from './pages/common/PortfolioPage'
+import { MyPassportPage, SharedPassportPage } from './pages/common/SkillPassportPage'
 
 function App() {
   return (
@@ -29,7 +30,11 @@ function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password/:token" element={<ResetPassword />} />
 
+      {/* A student's shared Skill Passport: anyone with the link */}
+      <Route path="/p/:token" element={<SharedPassportPage />} />
+
       {/* Protected routes */}
+      <Route path="/passport" element={<ProtectedRoute allowedRoles={['student']}><MyPassportPage /></ProtectedRoute>} />
       <Route path="/teacher" element={<ProtectedRoute allowedRoles={['teacher', 'admin']}><TeacherDashboard /></ProtectedRoute>} />
       <Route path="/teacher/branches" element={<ProtectedRoute allowedRoles={['teacher', 'admin']}><BranchSelection /></ProtectedRoute>} />
       <Route path="/student" element={<ProtectedRoute allowedRoles={['student']}><StudentDashboard /></ProtectedRoute>} />

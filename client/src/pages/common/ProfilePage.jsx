@@ -169,7 +169,8 @@ const ProfilePage = () => {
                   <input
                     type="email"
                     value={profile.email}
-                    onChange={(e) => handleChange('email', e.target.value)}
+                    readOnly
+                    title="Your sign-in email cannot be changed here"
                   />
                 </div>
               </label>
@@ -211,7 +212,6 @@ const ProfilePage = () => {
                   try {
                     const updatePayload = {
                       username: String(profile.name || ''),
-                      email: String(profile.email || ''),
                       mobile: String(profile.phone || ''),
                       bio: String(profile.bio ?? ''),
                     }

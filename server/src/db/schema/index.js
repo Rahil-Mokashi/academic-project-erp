@@ -236,6 +236,17 @@ const announcements = pgTable('announcements', {
     index('announcements_branch_idx').on(table.branch, table.createdAt),
 ]);
 
+// ─── Skill Passport share links (only a hash of the token is kept) ───
+const passportShares = pgTable('passport_shares', {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull().unique(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    revokedAt: timestamp('revoked_at'),
+}, (table) => [
+    index('passport_shares_user_idx').on(table.userId),
+]);
+
 // ─── Refresh Tokens ───
 const refreshTokens = pgTable('refresh_tokens', {
     id: serial('id').primaryKey(),
@@ -273,6 +284,7 @@ module.exports = {
     notifications,
     notificationsRelations,
     announcements,
+    passportShares,
     refreshTokens,
     refreshTokensRelations,
 };

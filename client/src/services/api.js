@@ -196,6 +196,15 @@ export const portfolioAPI = {
     get: (userId) => api.get(`/portfolio/${userId}`),
 };
 
+// ─── Skill Passport API ───
+export const passportAPI = {
+    get: (userId) => api.get(`/passport/${userId}`),
+    getShare: () => api.get('/passport/share'),
+    createShare: () => api.post('/passport/share'),
+    revokeShare: () => api.delete('/passport/share'),
+    getShared: (token) => api.get(`/public/passport/${encodeURIComponent(token)}`),
+};
+
 // ─── Report API ───
 export const reportAPI = {
     department: (branch) => api.get(`/reports/department/${branch}`),

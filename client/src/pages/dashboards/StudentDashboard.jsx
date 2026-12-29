@@ -24,6 +24,7 @@ import {
   Eye,
   Search,
   Megaphone,
+  BadgeCheck,
   ChevronDown,
   ChevronRight
 } from 'lucide-react'
@@ -600,11 +601,12 @@ const StudentDashboard = () => {
             { id: 'browse', label: 'Browse & Fork', icon: GitFork },
             { id: 'progress', label: 'Progress', icon: FileText },
             { id: 'feedback', label: 'Feedback', icon: MessageSquare },
+            { id: 'passport', label: 'Skill Passport', icon: BadgeCheck },
             { id: 'announcements', label: 'Announcements', icon: Megaphone },
             { id: 'analytics', label: 'Analytics', icon: Activity },
           ]}
           activeSection={activeSection}
-          onSectionChange={handleSectionChange}
+          onSectionChange={(id) => (id === 'passport' ? navigate('/passport') : handleSectionChange(id))}
           username={user?.username || user?.name}
           role="Student"
           onLogout={handleLogout}
