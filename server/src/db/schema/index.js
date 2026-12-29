@@ -8,6 +8,8 @@ const users = pgTable('users', {
     email: varchar('email', { length: 255 }).notNull().unique(),
     passwordHash: text('password_hash').notNull(),
     role: varchar('role', { length: 20 }).notNull().default('student'), // student, teacher, expert, admin
+    // active, pending (teacher/expert waiting for an admin), rejected
+    status: varchar('status', { length: 20 }).notNull().default('active'),
     branch: varchar('branch', { length: 50 }),
     prn: varchar('prn', { length: 50 }).unique(),
     mobile: varchar('mobile', { length: 20 }),

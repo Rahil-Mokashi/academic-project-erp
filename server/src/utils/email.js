@@ -53,7 +53,7 @@ const sendResetEmail = async (user, resetToken) => {
     </div>
     <p style="color: #666; font-size: 14px;">This link expires in <strong>1 hour</strong>. If you did not request a password reset, you can safely ignore this email.</p>
     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-    <p style="color: #999; font-size: 12px; text-align: center;">RSCOE Project Management System &bull; Sinhgad College of Engineering</p>
+    <p style="color: #999; font-size: 12px; text-align: center;">APRS &bull; JSPM's Rajarshi Shahu College of Engineering</p>
   </div>
 </body>
 </html>

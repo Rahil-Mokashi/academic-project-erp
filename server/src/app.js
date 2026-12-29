@@ -18,6 +18,7 @@ const fileRoutes = require('./routes/file.routes');
 const portfolioRoutes = require('./routes/portfolio.routes');
 const reportRoutes = require('./routes/report.routes');
 const categoryRoutes = require('./routes/category.routes');
+const adminRoutes = require('./routes/admin.routes');
 
 const app = express();
 
@@ -79,6 +80,7 @@ app.use('/api/files', uploadLimiter, fileRoutes);
 app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/categories', categoryRoutes);
+app.use('/api/admin', adminRoutes);
 
 // ─── 404 Handler ───
 app.use((req, res) => {
@@ -91,6 +93,10 @@ app.use((err, req, res, next) => {
     if (err.message === 'Not allowed by CORS') {
         logger.warn('CORS', `Policy violation — ${req.method} ${req.originalUrl}`);
         return res.status(403).json({ message: 'CORS policy violation.' });
+    }
+    // Malformed JSON, oversized bodies and similar are the client's mistake.
+    if (err.status >= 400 && err.status < 500) {
+        return res.status(err.status).json({ message: 'The request could not be read.' });
     }
     logger.error('SERVER', `Unhandled error on ${req.method} ${req.originalUrl}`, err);
     res.status(500).json({ message: 'Internal Server Error.' });

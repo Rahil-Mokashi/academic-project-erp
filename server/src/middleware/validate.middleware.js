@@ -1,4 +1,5 @@
 const { ZodError } = require('zod');
+const { setQuery } = require('./security');
 
 /**
  * Middleware factory for request validation using Zod schemas.
@@ -14,7 +15,7 @@ function validate(schemas) {
                 req.params = schemas.params.parse(req.params);
             }
             if (schemas.query) {
-                req.query = schemas.query.parse(req.query);
+                setQuery(req, schemas.query.parse(req.query));
             }
             next();
         } catch (err) {
@@ -24,7 +25,7 @@ function validate(schemas) {
                     message: e.message,
                 }));
                 return res.status(400).json({
-                    message: 'Validation failed.',
+                    message: errors[0]?.message || 'Validation failed.',
                     errors,
                 });
             }

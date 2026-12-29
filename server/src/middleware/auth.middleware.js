@@ -1,14 +1,27 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const logger = require('../utils/logger');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-do-not-use-in-production';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'fallback-refresh-secret';
 const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
 
-if (!process.env.JWT_SECRET || !process.env.JWT_REFRESH_SECRET) {
-    logger.warn('AUTH', 'WARNING: JWT secrets not set in environment variables. Using insecure fallback secrets.');
+/**
+ * Production will not start without its own secrets. Elsewhere a missing secret
+ * is replaced by a random one, so there is never a published default to forge
+ * tokens with; the cost is that a restart signs everybody out.
+ */
+function secretFrom(name) {
+    const value = process.env[name];
+    if (value) return value;
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error(`${name} must be set in production.`);
+    }
+    logger.warn('AUTH', `${name} is not set. Using a random one until the next restart.`);
+    return crypto.randomBytes(32).toString('hex');
 }
+
+const JWT_SECRET = secretFrom('JWT_SECRET');
+const JWT_REFRESH_SECRET = secretFrom('JWT_REFRESH_SECRET');
 
 function generateAccessToken(payload) {
     return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });

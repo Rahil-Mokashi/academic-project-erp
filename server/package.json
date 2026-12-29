@@ -7,6 +7,8 @@
     "start": "node -r ./scripts/dns-fix.js src/index.js",
     "dev": "node --watch -r ./scripts/dns-fix.js src/index.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:api": "node scripts/test-api-embedded.js",
+    "demo": "node scripts/demo.js",
     "db:migrate": "node -r ./scripts/dns-fix.js scripts/migrate.js",
     "db:push": "node -r ./scripts/dns-fix.js ./node_modules/drizzle-kit/bin.cjs push",
     "db:studio": "node -r ./scripts/dns-fix.js ./node_modules/drizzle-kit/bin.cjs studio",

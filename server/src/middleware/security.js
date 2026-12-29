@@ -49,6 +49,11 @@ function sanitizeObject(obj) {
     return sanitized;
 }
 
+/** Express 5 exposes req.query as a getter, so plain assignment is silently ignored. */
+function setQuery(req, value) {
+    Object.defineProperty(req, 'query', { value, writable: true, configurable: true, enumerable: true });
+}
+
 /**
  * Middleware that sanitizes req.body, req.query, and req.params.
  */
@@ -57,7 +62,7 @@ function sanitizeInput(req, res, next) {
         req.body = sanitizeObject(req.body);
     }
     if (req.query && typeof req.query === 'object') {
-        req.query = sanitizeObject(req.query);
+        setQuery(req, sanitizeObject(req.query));
     }
     if (req.params && typeof req.params === 'object') {
         req.params = sanitizeObject(req.params);
@@ -70,14 +75,12 @@ function sanitizeInput(req, res, next) {
  * If a query param appears multiple times, only the last value is kept.
  */
 function preventParamPollution(req, res, next) {
-    if (req.query) {
-        for (const key of Object.keys(req.query)) {
-            if (Array.isArray(req.query[key])) {
-                req.query[key] = req.query[key][req.query[key].length - 1];
-            }
-        }
+    const query = { ...req.query };
+    for (const [key, value] of Object.entries(query)) {
+        if (Array.isArray(value)) query[key] = value[value.length - 1];
     }
+    setQuery(req, query);
     next();
 }
 
-module.exports = { sanitizeInput, preventParamPollution };
+module.exports = { setQuery, sanitizeInput, preventParamPollution };

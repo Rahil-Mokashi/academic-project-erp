@@ -78,7 +78,7 @@ const LoginPage = () => {
               id="email"
               name="email"
               className="form-input"
-              placeholder="you@example.com or RBT PRN (e.g., RBT22CB038)"
+              placeholder="you@example.com or PRN (e.g. RBT24DEMO001)"
               value={formData.email}
               onChange={handleChange}
               required

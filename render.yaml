@@ -18,6 +18,17 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # Render puts one proxy in front of the service
+      - key: TRUST_PROXY
+        value: 1
+      - key: FRONTEND_URL
+        value: https://aprs-frontend.onrender.com
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
       - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ACCESS_KEY_ID

@@ -6,8 +6,7 @@
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const { neon } = require('@neondatabase/serverless');
-const fs = require('fs');
-const path = require('path');
+const { readMigrations } = require('../src/db/migrations');
 
 async function migrate() {
     const url = process.env.DATABASE_URL;
@@ -28,25 +27,17 @@ async function migrate() {
         process.exit(1);
     }
 
-    // Read the migration SQL file
-    const drizzleDir = path.join(__dirname, '..', 'drizzle');
-    const files = fs.readdirSync(drizzleDir).filter(f => f.endsWith('.sql')).sort();
+    // Every file is replayed each time; statements that were already applied are skipped.
+    const migrations = readMigrations();
+    let failures = 0;
 
-    if (files.length === 0) {
+    if (migrations.length === 0) {
         console.error('❌ No migration SQL files found in drizzle/');
         process.exit(1);
     }
 
-    for (const file of files) {
+    for (const { file, statements } of migrations) {
         console.log(`\n📄 Running: ${file}`);
-        const content = fs.readFileSync(path.join(drizzleDir, file), 'utf8');
-
-        // Split on drizzle-kit's statement separator
-        const statements = content
-            .split('--> statement-breakpoint')
-            .map(s => s.trim())
-            .filter(Boolean);
-
         console.log(`   ${statements.length} statements to execute`);
 
         for (let i = 0; i < statements.length; i++) {
@@ -59,11 +50,17 @@ async function migrate() {
                 if (err.message?.includes('already exists')) {
                     console.log(`   ⏭️  [${i + 1}/${statements.length}] Already exists — skipped`);
                 } else {
+                    failures += 1;
                     console.error(`   ❌ [${i + 1}/${statements.length}] FAILED: ${err.message}`);
                     console.error(`      Statement: ${preview}...`);
                 }
             }
         }
+    }
+
+    if (failures > 0) {
+        console.error(`\n❌ ${failures} statement(s) failed. The database may be incomplete.`);
+        process.exit(1);
     }
 
     // Verify tables exist

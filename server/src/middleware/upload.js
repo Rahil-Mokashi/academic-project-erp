@@ -2,9 +2,13 @@ const { PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aw
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const crypto = require('crypto');
 const { getR2Client, R2_BUCKET } = require('../config/r2');
+const { contentMatchesType } = require('../utils/fileSignatures');
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
 const MAX_FILES = 10;
+// Uploads are held in memory while they are checked, so the whole request is capped.
+const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB) || 100;
+const MAX_UPLOAD_SIZE = MAX_UPLOAD_MB * 1024 * 1024;
 
 const ALLOWED_MIME_TYPES = [
     'application/pdf',
@@ -32,13 +36,24 @@ const ALLOWED_MIME_TYPES = [
     'video/mp4',
 ];
 
+const STORAGE_MESSAGE = 'File storage is not configured on this server, so no file was saved.';
+const storageError = () => Object.assign(new Error(STORAGE_MESSAGE), { status: 503 });
+
+/** Refuse files before anything is written when there is nowhere to put them. */
+function requireStorageForFiles(req, res, next) {
+    if (req.parsedFiles?.length && !getR2Client()) {
+        return res.status(503).json({ message: STORAGE_MESSAGE });
+    }
+    next();
+}
+
 /**
  * Upload a buffer to Cloudflare R2.
  */
 async function uploadToR2(buffer, originalName, mimeType) {
     const client = getR2Client();
     if (!client) {
-        throw new Error('R2 storage is not configured.');
+        throw storageError();
     }
 
     const ext = originalName.includes('.') ? originalName.substring(originalName.lastIndexOf('.')) : '';
@@ -60,7 +75,7 @@ async function uploadToR2(buffer, originalName, mimeType) {
 async function getDownloadUrl(key, expiresInSeconds = 3600) {
     const client = getR2Client();
     if (!client) {
-        throw new Error('R2 storage is not configured.');
+        throw storageError();
     }
 
     const command = new GetObjectCommand({
@@ -77,7 +92,7 @@ async function getDownloadUrl(key, expiresInSeconds = 3600) {
 async function deleteFromR2(key) {
     const client = getR2Client();
     if (!client) {
-        throw new Error('R2 storage is not configured.');
+        throw storageError();
     }
 
     await client.send(new DeleteObjectCommand({
@@ -106,14 +121,19 @@ function parseMultipartFiles(req, res, next) {
     let totalSize = 0;
     let responded = false;
 
+    const tooLarge = () => {
+        responded = true;
+        chunks.length = 0;
+        res.set('Connection', 'close');
+        res.status(413).json({ message: `An upload can be at most ${MAX_UPLOAD_MB} MB in total.` });
+        req.resume(); // discard the rest without keeping it
+    };
+    if (Number(req.headers['content-length']) > MAX_UPLOAD_SIZE) return tooLarge();
+
     req.on('data', (chunk) => {
         if (responded) return;
         totalSize += chunk.length;
-        if (totalSize > MAX_FILE_SIZE * MAX_FILES) {
-            responded = true;
-            req.destroy();
-            return res.status(400).json({ message: 'Total upload size exceeds limit.' });
-        }
+        if (totalSize > MAX_UPLOAD_SIZE) return tooLarge();
         chunks.push(chunk);
     });
 
@@ -179,6 +199,10 @@ function parseMultipart(buffer, boundary) {
                 throw new Error(`File '${filenameMatch[1]}' exceeds the 50MB size limit.`);
             }
 
+            if (!contentMatchesType(cleanBody, mimeType)) {
+                throw new Error(`The content of '${filenameMatch[1]}' does not match its file type.`);
+            }
+
             files.push({
                 fieldName: nameMatch[1],
                 originalName: filenameMatch[1],
@@ -213,21 +237,10 @@ function splitBuffer(buffer, delimiter) {
     return parts;
 }
 
-function bufferIndexOf(buffer, search, fromIndex = 0) {
-    for (let i = fromIndex; i <= buffer.length - search.length; i++) {
-        let found = true;
-        for (let j = 0; j < search.length; j++) {
-            if (buffer[i + j] !== search[j]) {
-                found = false;
-                break;
-            }
-        }
-        if (found) return i;
-    }
-    return -1;
-}
+const bufferIndexOf = (buffer, search, fromIndex = 0) => buffer.indexOf(search, fromIndex);
 
 module.exports = {
+    requireStorageForFiles,
     uploadToR2,
     getDownloadUrl,
     deleteFromR2,

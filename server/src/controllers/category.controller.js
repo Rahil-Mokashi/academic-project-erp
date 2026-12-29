@@ -12,13 +12,6 @@ const createCategory = async (req, res) => {
         const db = getDB();
         const { name, branch } = req.body;
 
-        if (!name || !name.trim()) {
-            return res.status(400).json({ message: 'Category name is required.' });
-        }
-        if (name.trim().length > 100) {
-            return res.status(400).json({ message: 'Category name must be 100 characters or less.' });
-        }
-
         // Check for duplicate in same branch
         const existing = await db.select().from(projectCategories)
             .where(and(

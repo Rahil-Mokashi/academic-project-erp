@@ -52,7 +52,7 @@ const uploadFile = async (req, res) => {
         });
     } catch (error) {
         logger.error('FILE', 'Upload failed', error);
-        res.status(500).json({ message: error.message || 'Internal Server Error.' });
+        res.status(error.status || 500).json({ message: error.status ? error.message : 'Internal Server Error.' });
     }
 };
 
@@ -87,7 +87,7 @@ const getFileUrl = async (req, res) => {
         });
     } catch (error) {
         logger.error('FILE', `Get download URL failed for key=${req.params.key}`, error);
-        res.status(500).json({ message: error.message || 'Internal Server Error.' });
+        res.status(error.status || 500).json({ message: error.status ? error.message : 'Internal Server Error.' });
     }
 };
 
@@ -122,7 +122,7 @@ const deleteFile = async (req, res) => {
         res.status(200).json({ message: 'File deleted successfully.' });
     } catch (error) {
         logger.error('FILE', `Delete failed for key=${req.params.key}`, error);
-        res.status(500).json({ message: error.message || 'Internal Server Error.' });
+        res.status(error.status || 500).json({ message: error.status ? error.message : 'Internal Server Error.' });
     }
 };
 
@@ -159,7 +159,7 @@ const getFileUrlById = async (req, res) => {
         });
     } catch (error) {
         logger.error('FILE', `Get download URL failed for fileId=${req.params.fileId}`, error);
-        res.status(500).json({ message: error.message || 'Internal Server Error.' });
+        res.status(error.status || 500).json({ message: error.status ? error.message : 'Internal Server Error.' });
     }
 };
 

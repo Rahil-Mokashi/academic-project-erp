@@ -8,6 +8,8 @@ const { users, projects, projectPhases, projectMembers } = require('../src/db/sc
 const { eq, and, or } = require('drizzle-orm');
 const logger = require('../src/utils/logger');
 
+// Demo addresses use a reserved domain. Set SEED_EMAIL_DOMAIN only when loading a real sheet.
+const EMAIL_DOMAIN = process.env.SEED_EMAIL_DOMAIN || 'example.com';
 const jsonPath = path.join(__dirname, '../src/db/normalized_data.json');
 
 const PHASE_NAMES = [
@@ -58,7 +60,7 @@ function getDomainTags(title) {
 function sanitizeGuideName(name) {
     if (!name) return null;
     let n = name.trim();
-    // E.g. "Dr. S. C. Wagaj" or "Dr.Dipmala Salunke" or "Dr S. N. Khan / Dr. D.M.Mate"
+    // E.g. "Dr. Demo Guide A", "Dr.Demo Guide B" or "Dr Demo Guide C / Dr. Demo Guide D"
     // Split on slashes or "co guide" if there's multiple, just pick the main one
     if (n.includes('/')) {
         n = n.split('/')[0].trim();
@@ -76,219 +78,220 @@ function generateTeacherEmail(name) {
         .replace(/dr\./g, '')
         .replace(/prof\./g, '')
         .replace(/[^a-z0-9]/g, '');
-    return `${clean}@rscoe.edu`;
+    return `${clean}@${EMAIL_DOMAIN}`;
 }
 
 // Generate student email
 function generateStudentEmail(prn, name) {
     if (prn) {
-        return `${prn.toLowerCase().trim()}@rscoe.edu`;
+        return `${prn.toLowerCase().trim()}@${EMAIL_DOMAIN}`;
     }
     const clean = (name || 'student').toLowerCase().replace(/[^a-z0-9]/g, '');
-    return `${clean}@rscoe.edu`;
+    return `${clean}@${EMAIL_DOMAIN}`;
 }
 
-async function seed() {
-    try {
-        logger.info('SEED', 'Starting Stage 2: Database Seeding via Drizzle ORM...');
+async function seed(db) {
+    logger.info('SEED', 'Starting Stage 2: Database Seeding via Drizzle ORM...');
 
-        if (!fs.existsSync(jsonPath)) {
-            throw new Error(`Normalized JSON file not found at ${jsonPath}. Run Python normalizer first.`);
+    if (!fs.existsSync(jsonPath)) {
+        throw new Error(`Normalized JSON file not found at ${jsonPath}. Run Python normalizer first.`);
+    }
+
+    const data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+    logger.info('SEED', `Loaded ${data.length} normalized projects from JSON.`);
+
+    // 1. Generate password hash for default Password@123
+    logger.info('SEED', 'Hashing default password (Password@123)...');
+    const passwordHash = await bcrypt.hash('Password@123', 12);
+
+    // Map to keep track of inserted guides and students in memory
+    const teacherMap = new Map(); // guide_name -> user_id
+    const studentMap = new Map(); // prn -> user_id
+    const projectSeqMap = new Map(); // branch -> current_sequence
+
+    // Cache existing teachers/students in DB to make seed idempotent
+    logger.info('SEED', 'Caching existing users from database to prevent duplicates...');
+    const existingUsers = await db.select().from(users);
+    for (const u of existingUsers) {
+        if (u.role === 'teacher') {
+            teacherMap.set(u.username, u.id);
+        } else if (u.role === 'student' && u.prn) {
+            studentMap.set(u.prn, u.id);
         }
+    }
+    logger.info('SEED', `Cached ${teacherMap.size} teachers and ${studentMap.size} students from DB.`);
 
-        const data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-        logger.info('SEED', `Loaded ${data.length} normalized projects from JSON.`);
+    // 2. Loop and seed Guides (Teachers)
+    logger.info('SEED', 'Extracting and seeding unique teachers...');
+    for (const p of data) {
+        const rawGuide = sanitizeGuideName(p.guide);
+        if (!rawGuide) continue;
 
-        const db = getDB();
-
-        // 1. Generate password hash for default Password@123
-        logger.info('SEED', 'Hashing default password (Password@123)...');
-        const passwordHash = await bcrypt.hash('Password@123', 12);
-
-        // Map to keep track of inserted guides and students in memory
-        const teacherMap = new Map(); // guide_name -> user_id
-        const studentMap = new Map(); // prn -> user_id
-        const projectSeqMap = new Map(); // branch -> current_sequence
-
-        // Cache existing teachers/students in DB to make seed idempotent
-        logger.info('SEED', 'Caching existing users from database to prevent duplicates...');
-        const existingUsers = await db.select().from(users);
-        for (const u of existingUsers) {
-            if (u.role === 'teacher') {
-                teacherMap.set(u.username, u.id);
-            } else if (u.role === 'student' && u.prn) {
-                studentMap.set(u.prn, u.id);
+        if (!teacherMap.has(rawGuide)) {
+            const email = generateTeacherEmail(rawGuide);
+            
+            // Double check DB by email
+            const [exists] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+            if (exists) {
+                teacherMap.set(rawGuide, exists.id);
+                continue;
             }
+
+            logger.db(`Inserting teacher: ${rawGuide} [${email}]`);
+            const [newTeacher] = await db.insert(users).values({
+                username: rawGuide,
+                email,
+                passwordHash,
+                role: 'teacher',
+                branch: p.branch,
+                bio: `Mentor for the ${p.branch} department at RSCOE.`,
+            }).returning({ id: users.id });
+
+            teacherMap.set(rawGuide, newTeacher.id);
         }
-        logger.info('SEED', `Cached ${teacherMap.size} teachers and ${studentMap.size} students from DB.`);
+    }
 
-        // 2. Loop and seed Guides (Teachers)
-        logger.info('SEED', 'Extracting and seeding unique teachers...');
-        for (const p of data) {
-            const rawGuide = sanitizeGuideName(p.guide);
-            if (!rawGuide) continue;
+    // 3. Loop and seed Students
+    logger.info('SEED', 'Seeding student accounts...');
+    for (const p of data) {
+        for (const m of p.members) {
+            const cleanName = m.name || 'Unknown Student';
+            const cleanPrnVal = m.prn || `TEMP_${cleanName.replace(/\s+/g, '')}`;
+            
+            if (!studentMap.has(cleanPrnVal)) {
+                const email = generateStudentEmail(m.prn, cleanName);
 
-            if (!teacherMap.has(rawGuide)) {
-                const email = generateTeacherEmail(rawGuide);
-                
-                // Double check DB by email
-                const [exists] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+                // Check DB by email or prn
+                const [exists] = await db.select().from(users)
+                    .where(or(eq(users.email, email), eq(users.prn, cleanPrnVal)))
+                    .limit(1);
                 if (exists) {
-                    teacherMap.set(rawGuide, exists.id);
+                    studentMap.set(cleanPrnVal, exists.id);
                     continue;
                 }
 
-                logger.db(`Inserting teacher: ${rawGuide} [${email}]`);
-                const [newTeacher] = await db.insert(users).values({
-                    username: rawGuide,
+                logger.db(`Inserting student: ${cleanName} [${cleanPrnVal}]`);
+                const [newStudent] = await db.insert(users).values({
+                    username: cleanName,
                     email,
                     passwordHash,
-                    role: 'teacher',
+                    role: 'student',
                     branch: p.branch,
-                    bio: `Mentor for the ${p.branch} department at RSCOE.`,
+                    prn: cleanPrnVal,
+                    mobile: m.phone || null,
+                    year: '4th Year',
+                    bio: `Student at Rajarshi Shahu College of Engineering, ${p.branch} branch.`,
                 }).returning({ id: users.id });
 
-                teacherMap.set(rawGuide, newTeacher.id);
+                studentMap.set(cleanPrnVal, newStudent.id);
             }
         }
-
-        // 3. Loop and seed Students
-        logger.info('SEED', 'Seeding student accounts...');
-        for (const p of data) {
-            for (const m of p.members) {
-                const cleanName = m.name || 'Unknown Student';
-                const cleanPrnVal = m.prn || `TEMP_${cleanName.replace(/\s+/g, '')}`;
-                
-                if (!studentMap.has(cleanPrnVal)) {
-                    const email = generateStudentEmail(m.prn, cleanName);
-
-                    // Check DB by email or prn
-                    const [exists] = await db.select().from(users)
-                        .where(or(eq(users.email, email), eq(users.prn, cleanPrnVal)))
-                        .limit(1);
-                    if (exists) {
-                        studentMap.set(cleanPrnVal, exists.id);
-                        continue;
-                    }
-
-                    logger.db(`Inserting student: ${cleanName} [${cleanPrnVal}]`);
-                    const [newStudent] = await db.insert(users).values({
-                        username: cleanName,
-                        email,
-                        passwordHash,
-                        role: 'student',
-                        branch: p.branch,
-                        prn: cleanPrnVal,
-                        mobile: m.phone || null,
-                        year: '4th Year',
-                        bio: `Student at Rajarshi Shahu College of Engineering, ${p.branch} branch.`,
-                    }).returning({ id: users.id });
-
-                    studentMap.set(cleanPrnVal, newStudent.id);
-                }
-            }
-        }
-
-        // 4. Seed Projects, Group Members, and Phases
-        logger.info('SEED', 'Seeding projects and structuring project groups...');
-        let seededProjectsCount = 0;
-
-        for (const p of data) {
-            if (!p.members || p.members.length === 0) continue;
-
-            const leaderPrn = p.members[0].prn || `TEMP_${p.members[0].name.replace(/\s+/g, '')}`;
-            const leaderUserId = studentMap.get(leaderPrn);
-            if (!leaderUserId) {
-                logger.error('SEED', `Failed to find user ID for project leader: ${p.members[0].name}`);
-                continue;
-            }
-
-            // Determine mentor ID if present
-            let mentorUserId = null;
-            const cleanGuide = sanitizeGuideName(p.guide);
-            if (cleanGuide) {
-                mentorUserId = teacherMap.get(cleanGuide) || null;
-            }
-
-            // Check if project already exists in database (matching by title and leader)
-            const [exists] = await db.select().from(projects)
-                .where(and(eq(projects.title, p.title), eq(projects.studentId, leaderUserId)))
-                .limit(1);
-            if (exists) {
-                logger.warn('SEED', `Project already exists: "${p.title}" (Skipping)`);
-                continue;
-            }
-
-            // Generate sequence number for unique project ID
-            const branchCode = p.branch.toUpperCase().replace(/\s+/g, '');
-            const currentSeq = (projectSeqMap.get(branchCode) || 0) + 1;
-            projectSeqMap.set(branchCode, currentSeq);
-            
-            // Build unique project ID: BRANCH-S7-2026-SEQ
-            const seqStr = String(currentSeq).padStart(3, '0');
-            const uniqueProjId = `${branchCode}-S7-2026-${seqStr}`;
-
-            const tags = getDomainTags(p.title);
-            
-            // Calculate phase completions based on sheet completionRate
-            const rate = p.completionRate || 0.0;
-            const completedPhasesCount = Math.round(rate * 6);
-
-            logger.db(`Creating project [${uniqueProjId}]: "${p.title}" (Completion: ${Math.round(rate * 100)}%)`);
-            const [newProject] = await db.insert(projects).values({
-                uniqueProjectId: uniqueProjId,
-                title: p.title,
-                description: `Final year capstone project in the ${p.branch} department. Title: "${p.title}".`,
-                domainTags: tags,
-                semester: 7,
-                studentId: leaderUserId,
-                mentorId: mentorUserId,
-                mentorStatus: mentorUserId ? 'accepted' : 'none',
-                status: 'approved',
-                visibility: 'public',
-                stars: completedPhasesCount,
-            }).returning({ id: projects.id });
-
-            // Create Group Members
-            for (let i = 0; i < p.members.length; i++) {
-                const mem = p.members[i];
-                const memPrn = mem.prn || `TEMP_${mem.name.replace(/\s+/g, '')}`;
-                const memUserId = studentMap.get(memPrn);
-                
-                if (memUserId) {
-                    await db.insert(projectMembers).values({
-                        projectId: newProject.id,
-                        userId: memUserId,
-                        roleInGroup: i === 0 ? 'leader' : 'member',
-                        status: 'accepted',
-                    });
-                }
-            }
-
-            // Create project phases (1 to 6)
-            const phaseInserts = PHASE_NAMES.map((phaseName, index) => {
-                const phaseNum = index + 1;
-                const completed = phaseNum <= completedPhasesCount;
-                return {
-                    projectId: newProject.id,
-                    phaseNumber: phaseNum,
-                    phaseName,
-                    completed,
-                    completedAt: completed ? new Date() : null,
-                    description: completed ? `Successfully submitted and reviewed phase ${phaseNum} milestone.` : '',
-                };
-            });
-            await db.insert(projectPhases).values(phaseInserts);
-
-            seededProjectsCount++;
-        }
-
-        logger.success('SEED', `Stage 2 COMPLETE: Successfully seeded ${seededProjectsCount} projects into the database!`);
-        process.exit(0);
-    } catch (error) {
-        logger.error('SEED', 'Database seeding failed', error);
-        process.exit(1);
     }
+
+    // 4. Seed Projects, Group Members, and Phases
+    logger.info('SEED', 'Seeding projects and structuring project groups...');
+    let seededProjectsCount = 0;
+
+    for (const p of data) {
+        if (!p.members || p.members.length === 0) continue;
+
+        const leaderPrn = p.members[0].prn || `TEMP_${p.members[0].name.replace(/\s+/g, '')}`;
+        const leaderUserId = studentMap.get(leaderPrn);
+        if (!leaderUserId) {
+            logger.error('SEED', `Failed to find user ID for project leader: ${p.members[0].name}`);
+            continue;
+        }
+
+        // Determine mentor ID if present
+        let mentorUserId = null;
+        const cleanGuide = sanitizeGuideName(p.guide);
+        if (cleanGuide) {
+            mentorUserId = teacherMap.get(cleanGuide) || null;
+        }
+
+        // Check if project already exists in database (matching by title and leader)
+        const [exists] = await db.select().from(projects)
+            .where(and(eq(projects.title, p.title), eq(projects.studentId, leaderUserId)))
+            .limit(1);
+        if (exists) {
+            logger.warn('SEED', `Project already exists: "${p.title}" (Skipping)`);
+            continue;
+        }
+
+        // Generate sequence number for unique project ID
+        const branchCode = p.branch.toUpperCase().replace(/\s+/g, '');
+        const currentSeq = (projectSeqMap.get(branchCode) || 0) + 1;
+        projectSeqMap.set(branchCode, currentSeq);
+        
+        // Build unique project ID: BRANCH-S7-2026-SEQ
+        const seqStr = String(currentSeq).padStart(3, '0');
+        const uniqueProjId = `${branchCode}-S7-2026-${seqStr}`;
+
+        const tags = getDomainTags(p.title);
+        
+        // Calculate phase completions based on sheet completionRate
+        const rate = p.completionRate || 0.0;
+        const completedPhasesCount = Math.round(rate * 6);
+
+        logger.db(`Creating project [${uniqueProjId}]: "${p.title}" (Completion: ${Math.round(rate * 100)}%)`);
+        const [newProject] = await db.insert(projects).values({
+            uniqueProjectId: uniqueProjId,
+            title: p.title,
+            description: `Final year capstone project in the ${p.branch} department. Title: "${p.title}".`,
+            domainTags: tags,
+            semester: 7,
+            studentId: leaderUserId,
+            mentorId: mentorUserId,
+            mentorStatus: mentorUserId ? 'accepted' : 'none',
+            status: 'approved',
+            visibility: 'public',
+            stars: completedPhasesCount,
+        }).returning({ id: projects.id });
+
+        // Create Group Members
+        for (let i = 0; i < p.members.length; i++) {
+            const mem = p.members[i];
+            const memPrn = mem.prn || `TEMP_${mem.name.replace(/\s+/g, '')}`;
+            const memUserId = studentMap.get(memPrn);
+            
+            if (memUserId) {
+                await db.insert(projectMembers).values({
+                    projectId: newProject.id,
+                    userId: memUserId,
+                    roleInGroup: i === 0 ? 'leader' : 'member',
+                    status: 'accepted',
+                });
+            }
+        }
+
+        // Create project phases (1 to 6)
+        const phaseInserts = PHASE_NAMES.map((phaseName, index) => {
+            const phaseNum = index + 1;
+            const completed = phaseNum <= completedPhasesCount;
+            return {
+                projectId: newProject.id,
+                phaseNumber: phaseNum,
+                phaseName,
+                completed,
+                completedAt: completed ? new Date() : null,
+                description: completed ? `Successfully submitted and reviewed phase ${phaseNum} milestone.` : '',
+            };
+        });
+        await db.insert(projectPhases).values(phaseInserts);
+
+        seededProjectsCount++;
+    }
+
+    logger.success('SEED', `Stage 2 COMPLETE: Successfully seeded ${seededProjectsCount} projects into the database!`);
 }
 
-seed();
+if (require.main === module) {
+    seed(getDB())
+        .then(() => process.exit(0))
+        .catch((error) => {
+            logger.error('SEED', 'Database seeding failed', error);
+            process.exit(1);
+        });
+}
+
+module.exports = { seed };

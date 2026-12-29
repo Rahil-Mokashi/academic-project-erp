@@ -2,7 +2,7 @@ const { eq, and, desc } = require('drizzle-orm');
 const { getDB } = require('../config/db');
 const { users, projects, projectPhases, feedback, projectMembers } = require('../db/schema');
 const logger = require('../utils/logger');
-const { belongsTo, canViewStudentRecords } = require('../policies/project.policy');
+const { belongsTo, withoutContact, canViewStudentRecords } = require('../policies/project.policy');
 
 /**
  * GET /api/students/branch/:branch
@@ -111,7 +111,7 @@ const getAllStudents = async (req, res) => {
 
         res.status(200).json({
             message: 'Students retrieved successfully',
-            students,
+            students: students.map((student) => withoutContact(req.user, student)),
         });
     } catch (error) {
         logger.error('STUDENT', 'Get all students failed', error);

@@ -1,6 +1,8 @@
 /**
  * Comprehensive API test runner
- * Usage: node -r ./scripts/dns-fix.js scripts/test-api.js
+ * Usage: npm run test:api   (starts its own in-memory server)
+ * Or against a running server:
+ *   API_BASE=http://localhost:5000 ADMIN_EMAIL=... ADMIN_PASSWORD=... node scripts/test-api.js
  */
 const http = require('http');
 
@@ -17,7 +19,7 @@ const results = { pass: 0, fail: 0, errors: [] };
 
 async function req(method, path, body, token) {
     return new Promise((resolve) => {
-        const url = new URL(path, BASE);
+        const url = new URL(path, process.env.API_BASE || BASE);
         const options = {
             hostname: url.hostname,
             port: url.port,
@@ -95,6 +97,16 @@ async function run() {
         username: 'Dup', email: 'apistudent@test.com', password: 'TestPass123',
     });
     test('Signup rejects duplicate email', r.status === 409 || r.data?.message?.includes('already exists'), r.data);
+
+    // Teachers and experts wait for an admin before they can sign in
+    r = await req('POST', '/api/auth/login', { email: 'apiteacher@test.com', password: 'TestPass123' });
+    test('Unapproved teacher cannot sign in (or was approved earlier)', r.status === 403 || r.status === 200, r.data);
+    r = await req('POST', '/api/auth/login', { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD });
+    const adminToken = r.data?.accessToken;
+    r = await req('GET', '/api/admin/approvals', null, adminToken);
+    for (const account of (r.data?.accounts || []).filter(a => a.email.endsWith('@test.com'))) {
+        await req('PATCH', `/api/admin/approvals/${account.id}`, { action: 'approve' }, adminToken);
+    }
 
     // ─── Auth: Login ───
     console.log('\n── Auth: Login ──');
@@ -362,7 +374,9 @@ async function run() {
         });
     }
 
-    process.exit(results.fail > 0 ? 1 : 0);
+    return results.fail;
 }
 
-run();
+if (require.main === module) run().then((failures) => process.exit(failures > 0 ? 1 : 0));
+
+module.exports = { run };

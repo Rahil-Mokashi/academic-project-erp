@@ -1,6 +1,7 @@
 const { eq, ilike, or, and, ne } = require('drizzle-orm');
 const { getDB } = require('../config/db');
 const { users } = require('../db/schema');
+const { withoutContact } = require('../policies/project.policy');
 const logger = require('../utils/logger');
 
 /**
@@ -124,7 +125,7 @@ const getUserById = async (req, res) => {
             return res.status(404).json({ message: 'User not found.' });
         }
 
-        res.status(200).json({ user });
+        res.status(200).json({ user: withoutContact(req.user, user) });
     } catch (error) {
         logger.error('USER', `Get user by id failed for id=${req.params.id}`, error);
         res.status(500).json({ message: 'Internal Server Error.' });
@@ -161,7 +162,7 @@ const searchUsers = async (req, res) => {
             )
             .limit(20);
 
-        res.status(200).json({ users: result });
+        res.status(200).json({ users: result.map((user) => withoutContact(req.user, user)) });
     } catch (error) {
         logger.error('USER', 'Search users failed', error);
         res.status(500).json({ message: 'Internal Server Error.' });
@@ -182,7 +183,7 @@ const getTeachers = async (req, res) => {
             branch: users.branch,
         })
             .from(users)
-            .where(eq(users.role, 'teacher'));
+            .where(and(eq(users.role, 'teacher'), eq(users.status, 'active')));
 
         res.status(200).json({ teachers: result });
     } catch (error) {

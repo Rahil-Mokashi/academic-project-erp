@@ -68,12 +68,21 @@ export const updateProfileSchema = z.object({
 });
 
 // ─── Project Schemas ───
+const databaseId = z.coerce.number().int().positive().max(2147483647);
+
+// Multipart forms can only send text, so lists arrive as JSON strings.
+const fromJson = (value) => {
+    if (typeof value !== 'string') return value;
+    try { return JSON.parse(value); } catch { return value; }
+};
+
 export const createProjectSchema = z.object({
-    title: z.string().min(3, 'Title must be at least 3 characters').max(255),
-    description: z.string().min(10, 'Description must be at least 10 characters'),
-    domainTags: z.array(z.string()).optional().default([]),
+    title: z.string().trim().min(3, 'Title must be at least 3 characters').max(255),
+    description: z.string().trim().min(10, 'Description must be at least 10 characters'),
+    domainTags: z.preprocess(fromJson, z.array(z.string().trim().min(1).max(60)).max(20)).optional().default([]),
     visibility: z.enum(['public', 'private', 'department']).optional().default('private'),
-    groupMembers: z.array(z.number()).optional().default([]),
+    // Each becomes an invitation the student can accept or decline.
+    groupMembers: z.preprocess(fromJson, z.array(databaseId).max(2, 'A group has at most 3 members')).optional().default([]),
     categoryId: z.coerce.number().int().positive().optional(),
     semester: z.coerce.number().int().min(1).max(12).optional(),
     sponsoredBy: z.string().max(255).optional().nullable(),
@@ -105,12 +114,39 @@ export const updatePhasesSchema = z.object({
     })),
 });
 
+export const inviteMemberSchema = z.object({
+    userId: databaseId.optional(),
+    email: z.string().trim().email('Invalid email address').optional(),
+}).refine((v) => v.userId || v.email, 'Provide userId or email.');
+
+export const requestMentorSchema = z.object({ mentorId: databaseId });
+
+export const deadlinesSchema = z.object({
+    deadlines: z.array(z.object({
+        phaseNumber: z.number().int().min(1).max(100),
+        deadline: z.string().refine((v) => !Number.isNaN(Date.parse(v)), 'Enter a valid deadline date'),
+    })).min(1, 'Provide at least one deadline').max(100),
+});
+
+export const phaseNameSchema = z.object({
+    phaseName: z.string().trim().min(1, 'Phase name is required.').max(100),
+});
+
+export const createCategorySchema = z.object({
+    name: z.string().trim().min(1, 'Category name is required.').max(100, 'Category name must be 100 characters or less.'),
+    branch: z.string().trim().max(50).nullish(),
+});
+
+export const approvalSchema = z.object({ action: z.enum(['approve', 'reject']) });
+
 // ─── Feedback Schemas ───
 export const createFeedbackSchema = z.object({
     projectId: z.number().int().positive(),
     rating: z.number().int().min(1).max(5),
-    comment: z.string().optional(),
-    rubricScores: z.record(z.string(), z.number()).optional().default({}),
+    comment: z.string().max(5000).optional(),
+    rubricScores: z.record(z.string().max(60), z.number().min(0, 'Rubric scores run from 0 to 10').max(10, 'Rubric scores run from 0 to 10'))
+        .refine((scores) => Object.keys(scores).length <= 20, 'Too many rubric fields')
+        .optional().default({}),
 });
 
 // ─── Query Schemas ───

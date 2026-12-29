@@ -2,6 +2,7 @@ const { eq, and, desc, ilike, or, sql, count, lt, isNull, inArray } = require('d
 const { getDB } = require('../config/db');
 const { projects, projectPhases, projectFiles, projectMembers, users, notifications, projectCategories } = require('../db/schema');
 const { uploadToR2, deleteFromR2 } = require('../middleware/upload');
+const { isUniqueViolation } = require('../utils/dbErrors');
 const logger = require('../utils/logger');
 const { isStaff, belongsTo, visibleTo, findVisibleProject, isOnTeam, canEditProject } = require('../policies/project.policy');
 
@@ -25,11 +26,26 @@ async function generateProjectId(db, branch, semester) {
     const prefix = semester
         ? `${branchCode}-S${semester}-${year}`
         : `${branchCode}-${year}`;
-    const existing = await db.select({ id: projects.id })
+    const existing = await db.select({ uid: projects.uniqueProjectId })
         .from(projects)
         .where(ilike(projects.uniqueProjectId, `${prefix}-%`));
-    const seq = String(existing.length + 1).padStart(3, '0');
-    return `${prefix}-${seq}`;
+    // Continue from the highest number, not the row count: after a deletion the
+    // count points at an ID that is still in use.
+    const highest = existing.reduce((max, { uid }) => Math.max(max, Number(uid.slice(prefix.length + 1)) || 0), 0);
+    return `${prefix}-${String(highest + 1).padStart(3, '0')}`;
+}
+
+/** Insert a project under a fresh ID; if someone else took that ID first, try the next. */
+async function insertProject(db, branch, semester, values) {
+    for (let attempt = 1; ; attempt += 1) {
+        const uniqueProjectId = await generateProjectId(db, branch, semester);
+        try {
+            const [project] = await db.insert(projects).values({ ...values, uniqueProjectId }).returning();
+            return project;
+        } catch (error) {
+            if (!isUniqueViolation(error) || attempt === 5) throw error;
+        }
+    }
 }
 
 /**
@@ -54,10 +70,16 @@ const createProject = async (req, res) => {
         }
 
         const sem = semester ? parseInt(semester) : null;
-        const uniqueProjectId = await generateProjectId(db, student.branch, sem);
+        const invitees = groupMembers.filter((memberId) => memberId !== userId);
+        if (invitees.length > 0) {
+            const found = await db.select({ id: users.id }).from(users)
+                .where(and(inArray(users.id, invitees), eq(users.role, 'student')));
+            if (found.length !== new Set(invitees).size) {
+                return res.status(400).json({ message: 'Every group member must be a registered student.' });
+            }
+        }
 
-        const [newProject] = await db.insert(projects).values({
-            uniqueProjectId,
+        const newProject = await insertProject(db, student.branch, sem, {
             title,
             description,
             domainTags: domainTags || [],
@@ -67,7 +89,7 @@ const createProject = async (req, res) => {
             visibility: visibility || 'private',
             status: 'pending',
             sponsoredBy: sponsoredBy || null,
-        }).returning();
+        });
 
         // Create 6 default phases
         const phaseValues = PHASE_NAMES.map((name, i) => ({
@@ -84,19 +106,9 @@ const createProject = async (req, res) => {
             roleInGroup: 'leader',
         });
 
-        // Add group members if any
-        if (groupMembers && groupMembers.length > 0) {
-            const memberValues = groupMembers
-                .filter((memberId) => memberId !== userId)
-                .slice(0, 2) // max 3 members total (1 leader + 2 members)
-                .map((memberId) => ({
-                    projectId: newProject.id,
-                    userId: memberId,
-                    roleInGroup: 'member',
-                }));
-            if (memberValues.length > 0) {
-                await db.insert(projectMembers).values(memberValues);
-            }
+        // Nobody joins a project without agreeing: listed members get an invitation.
+        for (const inviteeId of new Set(invitees)) {
+            await sendInvitation(db, newProject, inviteeId);
         }
 
         // Upload files to R2 if any
@@ -116,7 +128,7 @@ const createProject = async (req, res) => {
             }
         }
 
-        logger.success('PROJECT', `Project created: "${newProject.title}" [${uniqueProjectId}]`, `id=${newProject.id} user=${req.user.id}`);
+        logger.success('PROJECT', `Project created: "${newProject.title}" [${newProject.uniqueProjectId}]`, `id=${newProject.id} user=${req.user.id}`);
         res.status(201).json({
             message: 'Project uploaded successfully!',
             project: { ...newProject, files: uploadedFiles },
@@ -154,6 +166,7 @@ const getAllProjects = async (req, res) => {
             ));
         }
         if (categoryId) {
+            if (!/^\d{1,9}$/.test(categoryId)) return res.status(400).json({ message: 'Invalid category.' });
             conditions.push(eq(projects.categoryId, parseInt(categoryId)));
         }
 
@@ -549,6 +562,7 @@ const updateProjectPhases = async (req, res) => {
             if (phaseData.description !== undefined) {
                 updateData.description = phaseData.description;
             }
+            if (Object.keys(updateData).length === 0) continue;
             await db.update(projectPhases)
                 .set(updateData)
                 .where(and(
@@ -650,10 +664,6 @@ async function createPhase(req, res) {
         const projectId = parseInt(req.params.id);
         const { phaseName } = req.body;
 
-        if (!phaseName || !phaseName.trim()) {
-            return res.status(400).json({ message: 'Phase name is required.' });
-        }
-
         const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
         if (!project) return res.status(404).json({ message: 'Project not found.' });
         if (project.studentId !== req.user.id) {
@@ -685,10 +695,6 @@ async function renamePhase(req, res) {
         const projectId = parseInt(req.params.id);
         const phaseId = parseInt(req.params.phaseId);
         const { phaseName } = req.body;
-
-        if (!phaseName || !phaseName.trim()) {
-            return res.status(400).json({ message: 'Phase name is required.' });
-        }
 
         const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
         if (!project) return res.status(404).json({ message: 'Project not found.' });
@@ -853,18 +859,16 @@ async function forkProject(req, res) {
 
         // Get user info for branch/year
         const [student] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-        const uniqueProjectId = await generateProjectId(db, student.branch, null);
 
-        const [forked] = await db.insert(projects).values({
-            uniqueProjectId,
-            title: `${source.title} (Fork)`,
+        const forked = await insertProject(db, student.branch, null, {
+            title: `${source.title.slice(0, 248)} (Fork)`,
             description: source.description,
             domainTags: source.domainTags || [],
             studentId: userId,
             visibility: 'private',
             status: 'pending',
             forkedFromId: sourceId,
-        }).returning();
+        });
 
         // Create 6 default phases
         const phaseValues = PHASE_NAMES.map((name, i) => ({
@@ -894,6 +898,22 @@ async function forkProject(req, res) {
 // FR7: Group Invitations
 // ═══════════════════════════════════════════
 
+async function sendInvitation(db, project, inviteeId) {
+    const [invite] = await db.insert(projectMembers).values({
+        projectId: project.id,
+        userId: inviteeId,
+        roleInGroup: 'member',
+        status: 'invited',
+    }).returning();
+    await db.insert(notifications).values({
+        userId: inviteeId,
+        title: 'Group Invitation',
+        message: `You have been invited to join project "${project.title}".`,
+        type: 'info',
+    });
+    return invite;
+}
+
 /**
  * POST /api/projects/:id/invite
  * Invite a student to join the project group.
@@ -919,7 +939,8 @@ async function inviteMember(req, res) {
             if (!found) return res.status(404).json({ message: 'User not found with that email.' });
             inviteeId = found.id;
         }
-        if (!inviteeId) return res.status(400).json({ message: 'Provide userId or email.' });
+        const [invitee] = await db.select({ role: users.role }).from(users).where(eq(users.id, inviteeId)).limit(1);
+        if (invitee?.role !== 'student') return res.status(400).json({ message: 'Only students can join a project group.' });
 
         // Check not already a member
         const [existing] = await db.select().from(projectMembers)
@@ -937,21 +958,7 @@ async function inviteMember(req, res) {
             return res.status(400).json({ message: 'Group already has maximum 3 members.' });
         }
 
-        // Create the invite
-        const [invite] = await db.insert(projectMembers).values({
-            projectId,
-            userId: inviteeId,
-            roleInGroup: 'member',
-            status: 'invited',
-        }).returning();
-
-        // Send notification to invitee
-        await db.insert(notifications).values({
-            userId: inviteeId,
-            title: 'Group Invitation',
-            message: `You have been invited to join project "${project.title}".`,
-            type: 'info',
-        });
+        const invite = await sendInvitation(db, project, inviteeId);
 
         logger.success('PROJECT', `Invited user id=${inviteeId} to project id=${projectId}`);
         res.status(201).json({ message: 'Invitation sent!', invite });
@@ -1061,7 +1068,7 @@ async function requestMentor(req, res) {
 
         // Validate mentor is a teacher
         const [teacher] = await db.select().from(users)
-            .where(and(eq(users.id, mentorId), eq(users.role, 'teacher')))
+            .where(and(eq(users.id, mentorId), eq(users.role, 'teacher'), eq(users.status, 'active')))
             .limit(1);
         if (!teacher) return res.status(404).json({ message: 'Teacher not found.' });
 
@@ -1146,15 +1153,10 @@ async function setPhaseDeadlines(req, res) {
         const projectId = parseInt(req.params.id);
         const { deadlines } = req.body;
 
-        if (!Array.isArray(deadlines) || deadlines.length === 0) {
-            return res.status(400).json({ message: 'Provide an array of deadlines.' });
-        }
-
         const [project] = await db.select().from(projects).where(eq(projects.id, projectId)).limit(1);
         if (!project) return res.status(404).json({ message: 'Project not found.' });
 
         for (const { phaseNumber, deadline } of deadlines) {
-            if (phaseNumber < 1) continue;
             await db.update(projectPhases)
                 .set({ deadline: new Date(deadline) })
                 .where(and(

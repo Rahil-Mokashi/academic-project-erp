@@ -9,6 +9,8 @@ const {
     generateRefreshToken,
     verifyRefreshToken,
 } = require('../middleware/auth.middleware');
+const { isUniqueViolation } = require('../utils/dbErrors');
+const { notifyAdmins } = require('../utils/notify');
 const logger = require('../utils/logger');
 
 /**
@@ -37,6 +39,8 @@ const signup = async (req, res) => {
             return res.status(400).json({ message: 'Department/branch is required for teacher registration.' });
         }
 
+        // Teachers and experts can see student work, so an admin checks them first.
+        const needsApproval = role === 'teacher' || role === 'expert';
         const passwordHash = await bcrypt.hash(password, 12);
 
         const [newUser] = await db.insert(users).values({
@@ -44,6 +48,7 @@ const signup = async (req, res) => {
             email,
             passwordHash,
             role: role || 'student',
+            status: needsApproval ? 'pending' : 'active',
             branch: branch || null,
             prn: prn || null,
             mobile: mobile || null,
@@ -54,22 +59,25 @@ const signup = async (req, res) => {
             username: users.username,
             email: users.email,
             role: users.role,
+            status: users.status,
             branch: users.branch,
             bio: users.bio,
         });
 
         logger.auth(`New user registered: ${newUser.email} (${newUser.role})`, `id=${newUser.id}`);
+        if (needsApproval) {
+            await notifyAdmins(db, 'Account waiting for approval', `${newUser.username} signed up as ${role}.`);
+        }
         res.status(201).json({
-            message: 'Account created successfully!',
+            message: needsApproval
+                ? 'Account created. An admin has to approve it before you can sign in.'
+                : 'Account created successfully!',
             user: newUser,
         });
     } catch (error) {
         logger.error('AUTH', 'Signup failed', error);
-        if (error.code === '23505') {
-            if (error.detail && error.detail.includes('prn')) {
-                return res.status(400).json({ message: 'User with this PRN already exists.' });
-            }
-            return res.status(400).json({ message: 'Email already exists.' });
+        if (isUniqueViolation(error)) {
+            return res.status(400).json({ message: 'User with this email or PRN already exists.' });
         }
         res.status(500).json({ message: 'Internal Server Error. Please try again.' });
     }
@@ -98,6 +106,14 @@ const login = async (req, res) => {
         if (!isMatch) {
             logger.warn('AUTH', `Login failed — wrong password for ${email}`);
             return res.status(400).json({ message: 'Invalid email or password.' });
+        }
+
+        if (user.status !== 'active') {
+            return res.status(403).json({
+                message: user.status === 'pending'
+                    ? 'Your account is waiting for an admin to approve it.'
+                    : 'Your account was not approved. Please contact the college admin.',
+            });
         }
 
         const tokenPayload = { id: user.id, email: user.email, role: user.role };
@@ -164,8 +180,14 @@ const refresh = async (req, res) => {
         // Delete old token
         await db.delete(refreshTokens).where(eq(refreshTokens.id, stored.id));
 
+        // Read the account again: its role or status may have changed since sign-in.
+        const [user] = await db.select().from(users).where(eq(users.id, stored.userId)).limit(1);
+        if (!user || user.status !== 'active') {
+            return res.status(401).json({ message: 'This account is not active.' });
+        }
+
         // Issue new tokens
-        const tokenPayload = { id: decoded.id, email: decoded.email, role: decoded.role };
+        const tokenPayload = { id: user.id, email: user.email, role: user.role };
         const newAccessToken = generateAccessToken(tokenPayload);
         const newRefreshToken = generateRefreshToken(tokenPayload);
 

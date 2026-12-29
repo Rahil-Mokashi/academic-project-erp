@@ -3,7 +3,7 @@ const router = express.Router();
 const { authenticate } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 const { validate } = require('../middleware/validate.middleware');
-const { parseMultipartFiles } = require('../middleware/upload');
+const { parseMultipartFiles, requireStorageForFiles } = require('../middleware/upload');
 const { requireNumericId } = require('../middleware/params');
 const {
     createProjectSchema,
@@ -11,6 +11,10 @@ const {
     updateProjectStatusSchema,
     updatePhaseSchema,
     updatePhasesSchema,
+    inviteMemberSchema,
+    requestMentorSchema,
+    deadlinesSchema,
+    phaseNameSchema,
 } = require('../validators/schemas');
 const {
     createProject,
@@ -49,7 +53,7 @@ router.get('/overdue', authenticate, authorize('student', 'teacher', 'admin'), g
 router.get('/invitations/me', authenticate, getMyInvitations);
 router.patch('/invitations/:id', authenticate, respondToInvite);
 
-router.post('/', authenticate, authorize('student'), parseMultipartFiles, createProject);
+router.post('/', authenticate, authorize('student'), parseMultipartFiles, requireStorageForFiles, validate({ body: createProjectSchema }), createProject);
 router.get('/', authenticate, getAllProjects);
 router.get('/student/:studentId', authenticate, getProjectsByStudent);
 router.get('/:id', authenticate, getProjectById);
@@ -63,21 +67,21 @@ router.patch('/:id/phases', authenticate, validate({ body: updatePhasesSchema })
 router.post('/:id/fork', authenticate, authorize('student'), forkProject);
 
 // FR7: Invite member
-router.post('/:id/invite', authenticate, authorize('student'), inviteMember);
+router.post('/:id/invite', authenticate, authorize('student'), validate({ body: inviteMemberSchema }), inviteMember);
 
 // FR9: Mentor request / respond
-router.patch('/:id/mentor', authenticate, authorize('student'), requestMentor);
+router.patch('/:id/mentor', authenticate, authorize('student'), validate({ body: requestMentorSchema }), requestMentor);
 router.patch('/:id/mentor/respond', authenticate, authorize('teacher', 'admin'), respondMentorRequest);
 
 // FR13: Teacher-set deadlines
-router.patch('/:id/deadlines', authenticate, authorize('teacher', 'admin'), setPhaseDeadlines);
+router.patch('/:id/deadlines', authenticate, authorize('teacher', 'admin'), validate({ body: deadlinesSchema }), setPhaseDeadlines);
 
 // Custom phase CRUD
-router.post('/:id/phases/custom', authenticate, authorize('student'), createPhase);
-router.patch('/:id/phases/:phaseId/rename', authenticate, authorize('student'), renamePhase);
+router.post('/:id/phases/custom', authenticate, authorize('student'), validate({ body: phaseNameSchema }), createPhase);
+router.patch('/:id/phases/:phaseId/rename', authenticate, authorize('student'), validate({ body: phaseNameSchema }), renamePhase);
 router.delete('/:id/phases/:phaseId', authenticate, authorize('student'), deletePhase);
 
 // Phase file upload (student owner or teacher mentor)
-router.post('/:id/phases/:phaseId/files', authenticate, parseMultipartFiles, uploadPhaseFile);
+router.post('/:id/phases/:phaseId/files', authenticate, parseMultipartFiles, requireStorageForFiles, uploadPhaseFile);
 
 module.exports = router;

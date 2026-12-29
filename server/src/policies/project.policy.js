@@ -61,7 +61,15 @@ const canEditProject = (user, project) =>
 /** Analytics and reports about one student: that student, teachers and admins. */
 const canViewStudentRecords = (user, studentId) => isStaff(user) || user.id === studentId;
 
+/** Industry experts are outside the college: they see students' names, not email or PRN. */
+function withoutContact(viewer, person) {
+    if (isStaff(viewer)) return person;
+    const { email, prn, ...rest } = person;
+    return rest;
+}
+
 module.exports = {
+    withoutContact,
     isStaff,
     belongsTo,
     visibleTo,
