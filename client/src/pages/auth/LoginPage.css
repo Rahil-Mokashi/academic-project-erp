@@ -108,7 +108,7 @@
     padding: 0.625rem;
     font-size: 0.875rem;
     font-weight: 500;
-    background: var(--accent);
+    background: var(--accent-solid);
     color: #fff;
     border: none;
     border-radius: var(--radius-md);

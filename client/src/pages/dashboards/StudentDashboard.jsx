@@ -8,7 +8,6 @@ import {
   CheckSquare,
   Activity,
   BookOpen,
-  Star,
   Edit,
   Trash2,
   Save,
@@ -24,6 +23,7 @@ import {
   Plus,
   Eye,
   Search,
+  Megaphone,
   ChevronDown,
   ChevronRight
 } from 'lucide-react'
@@ -32,6 +32,11 @@ import DashboardLayout from '../../components/layout/DashboardLayout'
 import AppSidebar from '../../components/layout/AppSidebar'
 import Button from '../../components/ui/Button'
 import DocPreview from '../../components/ui/DocPreview'
+import Dialog from '../../components/ui/Dialog'
+import PhaseTrack from '../../components/ui/PhaseTrack'
+import StatusChip from '../../components/ui/StatusChip'
+import ReviewCard from '../../components/ui/ReviewCard'
+import AnnouncementsPanel from './AnnouncementsPanel'
 import { useAuth } from '../../context/AuthContext'
 import { projectAPI, feedbackAPI, userAPI, categoryAPI, analyticsAPI } from '../../services/api'
 import { useDebounce } from '../../utils/useDebounce'
@@ -134,13 +139,11 @@ const StudentDashboard = () => {
         const completedPhases = phases.filter(p => p.completed).length
         setCompletion(Math.round((completedPhases / Math.max(phases.length, 1)) * 100))
       }
-      // Fetch feedback for first project
-      if (data.projects?.length > 0) {
-        try {
-          const fbRes = await feedbackAPI.getByProject(data.projects[0].id)
-          setFeedbackData(fbRes.data?.feedback || [])
-        } catch { /* no feedback yet */ }
-      }
+      const reviews = await Promise.all((data.projects || []).map(async project => {
+        const res = await feedbackAPI.getByProject(project.id).catch(() => null)
+        return (res?.data.feedback || []).map(review => ({ ...review, projectTitle: project.title }))
+      }))
+      setFeedbackData(reviews.flat().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)))
       setProjectsLoading(false)
     } catch {
       toast.error('Failed to load projects.')
@@ -426,6 +429,7 @@ const StudentDashboard = () => {
     } catch (error) {
       const errorMessage = error.response?.data?.message || error.message || 'Failed to upload project.'
       toast.error(errorMessage)
+    } finally {
       setUploading(false)
     }
   }
@@ -583,25 +587,6 @@ const StudentDashboard = () => {
     kanbanTimer.current = setTimeout(flushKanbanChanges, 1500)
   }
 
-  // Render stars
-  const renderStars = (stars) => {
-    const totalStars = 6
-    return (
-      <div className="stars-container">
-        {[...Array(totalStars)].map((_, index) => (
-          <Star
-            key={index}
-            size={20}
-            className={index < stars ? 'star-filled' : 'star-empty'}
-            fill={index < stars ? '#FFD700' : 'none'}
-            stroke={index < stars ? '#FFD700' : '#ccc'}
-          />
-        ))}
-        <span className="stars-count">{stars} / {totalStars}</span>
-      </div>
-    )
-  }
-
   return (
     <DashboardLayout
       onLogout={handleLogout}
@@ -615,6 +600,7 @@ const StudentDashboard = () => {
             { id: 'browse', label: 'Browse & Fork', icon: GitFork },
             { id: 'progress', label: 'Progress', icon: FileText },
             { id: 'feedback', label: 'Feedback', icon: MessageSquare },
+            { id: 'announcements', label: 'Announcements', icon: Megaphone },
             { id: 'analytics', label: 'Analytics', icon: Activity },
           ]}
           activeSection={activeSection}
@@ -810,12 +796,7 @@ const StudentDashboard = () => {
 
               {/* Upload modal */}
               {showUploadModal && (
-                <div className="modal-overlay" onClick={() => setShowUploadModal(false)}>
-                  <div className="modal-content" onClick={e => e.stopPropagation()}>
-                    <div className="modal-header">
-                      <h3>Upload New Project</h3>
-                      <button type="button" className="btn-icon" onClick={() => setShowUploadModal(false)}><X size={18} /></button>
-                    </div>
+                <Dialog title="New project" onClose={() => setShowUploadModal(false)}>
                     {uploadSuccess && (
                       <div className="success-message">
                         <CheckCircle size={18} />
@@ -905,8 +886,7 @@ const StudentDashboard = () => {
                         {uploading ? 'Uploading…' : 'Upload Project'}
                       </Button>
                     </form>
-                  </div>
-                </div>
+                </Dialog>
               )}
 
               {/* Empty state */}
@@ -937,7 +917,6 @@ const StudentDashboard = () => {
                   <div className="projects-list">
                     {filteredProjects.map(project => {
                       const phases = project.phases || []
-                      const stars = project.stars || 0
                       const isExpanded = expandedProjects[project.id]
                       const projectFiles = project.files || []
 
@@ -953,11 +932,11 @@ const StudentDashboard = () => {
                                 ) : (
                                   <h5>{project.title}</h5>
                                 )}
-                                {renderStars(stars)}
+                                <PhaseTrack phases={phases} size="sm" />
                               </div>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }} onClick={e => e.stopPropagation()}>
-                              <span className={`status-chip ${project.status}`}>{project.status.replace('_', ' ')}</span>
+                              <StatusChip status={project.status} />
                               <Button variant="ghost" size="sm" onClick={() => editingProject === project.id ? setEditingProject(null) : startEditingProject(project)} aria-label="Edit project"><Edit size={16} /></Button>
                               <Button variant="danger" size="sm" onClick={() => handleDeleteProject(project.id)} aria-label="Delete project"><Trash2 size={16} /></Button>
                             </div>
@@ -1091,12 +1070,7 @@ const StudentDashboard = () => {
                                   <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>{phases.filter(p => p.completed).length}/{phases.length} phases complete — {Math.round((phases.filter(p => p.completed).length / Math.max(phases.length, 1)) * 100)}%</span>
                                 </div>
 
-                                {/* Progress bar */}
-                                <div style={{ display: 'flex', gap: '4px', marginBottom: '16px' }}>
-                                  {phases.map(phase => (
-                                    <div key={`bar-${phase.phaseNumber}`} style={{ flex: 1, height: '8px', borderRadius: '4px', backgroundColor: phase.completed ? 'var(--accent, #4F46E5)' : 'var(--border-primary, #e5e7eb)' }} />
-                                  ))}
-                                </div>
+                                <PhaseTrack phases={phases} size="lg" showCount={false} />
 
                                 {/* Custom phase creation */}
                                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px' }}>
@@ -1267,7 +1241,7 @@ const StudentDashboard = () => {
                       <p className="project-description">{project.description?.substring(0, 200)}</p>
                       <div className="project-meta">
                         <small>{(project.domainTags || []).join(', ')}</small>
-                        <small>★ {project.stars || 0}</small>
+                        <PhaseTrack completed={project.stars || 0} total={Math.max(6, project.stars || 0)} size="sm" />
                       </div>
                     </div>
                   ))}
@@ -1335,36 +1309,17 @@ const StudentDashboard = () => {
             <section className="card feedback-card" id="feedback">
               <div className="section-header">
                 <div>
-                  <h3>Teacher Feedback</h3>
-                  <p>Feedback from reviewers on your projects</p>
+                  <h3>Reviews</h3>
+                  <p>From teachers and industry experts, for all your projects</p>
                 </div>
               </div>
-              <div className="feedback-thread">
-                {feedbackData.length > 0 ? (
-                  feedbackData.map(entry => (
-                    <div key={entry.id} className="feedback-entry">
-                      <div className="avatar">{(entry.reviewerName || 'R')[0]}</div>
-                      <div>
-                        <div className="entry-header">
-                          <strong>{entry.reviewerName || 'Reviewer'}</strong>
-                          <span>{entry.reviewerRole || 'Teacher'}</span>
-                          <small>{formatDateIST(entry.createdAt)}</small>
-                        </div>
-                        <div className="rating-display">
-                          {[...Array(5)].map((_, i) => (
-                            <Star key={i} size={14} fill={i < entry.rating ? '#FFD700' : 'none'} stroke={i < entry.rating ? '#FFD700' : '#ccc'} />
-                          ))}
-                        </div>
-                        {entry.comment && <p>{entry.comment}</p>}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="empty-state">No feedback received yet. Your teacher will review your project soon.</p>
-                )}
-              </div>
+              {feedbackData.length > 0
+                ? feedbackData.map(review => <ReviewCard key={review.id} review={review} projectTitle={review.projectTitle} />)
+                : <p className="empty-state">No reviews yet. Ask your mentor to review a project once a phase is complete.</p>}
             </section>
           )}
+
+          {activeSection === 'announcements' && <section className="card"><AnnouncementsPanel branch={user?.branch} /></section>}
 
           {activeSection === 'analytics' && (
             <section className="card analytics-card" id="analytics">
@@ -1393,13 +1348,6 @@ const StudentDashboard = () => {
                       <div>
                         <p>Approved</p>
                         <strong>{myProjects.filter(p => p.status === 'approved').length}</strong>
-                      </div>
-                    </div>
-                    <div className="analytics-tile">
-                      <div className="analytics-icon"><Star size={18} /></div>
-                      <div>
-                        <p>Total Stars</p>
-                        <strong>{analyticsData?.totalStars ?? 0}</strong>
                       </div>
                     </div>
                     <div className="analytics-tile">

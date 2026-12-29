@@ -224,6 +224,18 @@ const notificationsRelations = relations(notifications, ({ one }) => ({
     }),
 }));
 
+// ─── Announcements (teacher or admin to the students of one branch) ───
+const announcements = pgTable('announcements', {
+    id: serial('id').primaryKey(),
+    authorId: integer('author_id').references(() => users.id, { onDelete: 'set null' }),
+    branch: varchar('branch', { length: 50 }).notNull(),
+    title: varchar('title', { length: 255 }).notNull(),
+    content: text('content').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+    index('announcements_branch_idx').on(table.branch, table.createdAt),
+]);
+
 // ─── Refresh Tokens ───
 const refreshTokens = pgTable('refresh_tokens', {
     id: serial('id').primaryKey(),
@@ -260,6 +272,7 @@ module.exports = {
     feedbackRelations,
     notifications,
     notificationsRelations,
+    announcements,
     refreshTokens,
     refreshTokensRelations,
 };

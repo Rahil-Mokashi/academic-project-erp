@@ -177,12 +177,12 @@
 
 .accent-green .insight-icon {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .accent-amber .insight-icon {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 .accent-purple .insight-icon {
@@ -301,18 +301,18 @@
 .status-chip.under_review,
 .status-chip.review {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 .status-chip.approved {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .status-chip.needs_revision,
 .status-chip.needs-revision {
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
 }
 
 .status-chip.in_progress {
@@ -506,17 +506,17 @@
 
 .priority-chip.priority-high {
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
 }
 
 .priority-chip.priority-medium {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 .priority-chip.priority-low {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .review-info {
@@ -549,8 +549,8 @@
 }
 
 .primary-btn {
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--accent-solid);
+    color: #fff;
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;

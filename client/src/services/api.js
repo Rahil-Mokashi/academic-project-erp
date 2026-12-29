@@ -157,6 +157,12 @@ export const feedbackAPI = {
     getByProject: (projectId) => api.get(`/feedback/project/${projectId}`),
 };
 
+// ─── Announcement API ───
+export const announcementAPI = {
+    getAll: (params) => api.get('/announcements', { params }),
+    create: (data) => api.post('/announcements', data),
+};
+
 // ─── Notification API ───
 export const notificationAPI = {
     getAll: (params) => api.get('/notifications', { params }),

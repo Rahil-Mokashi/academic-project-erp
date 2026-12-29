@@ -6,7 +6,6 @@ import {
   FileText,
   Bell,
   Search,
-  Filter,
   Users,
   BookOpen,
   Clock,
@@ -14,7 +13,6 @@ import {
   AlertTriangle,
   Download,
   Eye,
-  Send,
   Plus,
   Image,
   Archive,
@@ -34,40 +32,17 @@ import DashboardLayout from '../../components/layout/DashboardLayout'
 import AppSidebar from '../../components/layout/AppSidebar'
 import Button from '../../components/ui/Button'
 import ApprovalsPanel from './ApprovalsPanel'
+import AnnouncementsPanel from './AnnouncementsPanel'
+import StudentReviewDialog from './StudentReviewDialog'
+import PhaseTrack from '../../components/ui/PhaseTrack'
+import StatusChip from '../../components/ui/StatusChip'
 import DocPreview from '../../components/ui/DocPreview'
 import { useAuth } from '../../context/AuthContext'
-import { studentAPI, projectAPI, feedbackAPI, analyticsAPI, reportAPI, categoryAPI } from '../../services/api'
+import { studentAPI, projectAPI, analyticsAPI, reportAPI, categoryAPI } from '../../services/api'
 import { useDebounce } from '../../utils/useDebounce'
 import toast from 'react-hot-toast'
-import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line, Legend } from 'recharts'
+import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line, Legend } from 'recharts'
 import { formatDateIST } from '../../utils/date'
-
-const rubricFields = [
-  { key: 'technical', label: 'Technical Depth' },
-  { key: 'innovation', label: 'Innovation' },
-  { key: 'documentation', label: 'Documentation' },
-  { key: 'presentation', label: 'Presentation' },
-  { key: 'completion', label: 'Completion' }
-]
-
-const maxRubricScore = rubricFields.length * 10
-
-const statusClassMap = {
-  'On Track': 'on-track',
-  'Pending Review': 'pending',
-  'Needs Attention': 'at-risk'
-}
-
-const createRubricTemplate = () => ({
-  technical: 7,
-  innovation: 7,
-  documentation: 7,
-  presentation: 7,
-  completion: 7
-})
-
-const formatNow = () =>
-  new Date().toLocaleString('en-IN', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 const TeacherDashboard = () => {
   const navigate = useNavigate()
@@ -83,20 +58,12 @@ const TeacherDashboard = () => {
   const debouncedSearchTerm = useDebounce(searchTerm, 300)
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [selectedStudent, setSelectedStudent] = useState(null)
-  const [commentDraft, setCommentDraft] = useState('')
-  const [announcements, setAnnouncements] = useState([])
-  const [announcementForm, setAnnouncementForm] = useState({ title: '', content: '' })
   const [uploadedProjects, setUploadedProjects] = useState([])
   const [loadingProjects, setLoadingProjects] = useState(false)
   const [registeredStudents, setRegisteredStudents] = useState([])
   const [loadingStudents, setLoadingStudents] = useState(false)
 
-  const [discussionMap, setDiscussionMap] = useState({})
-  const [rubricScores, setRubricScores] = useState({})
-  const [selectedStudentProjects, setSelectedStudentProjects] = useState([])
-  const [selectedStudentFeedback, setSelectedStudentFeedback] = useState([])
-  const [selectedStudentSkills, setSelectedStudentSkills] = useState([])
-  const [loadingStudentDetail, setLoadingStudentDetail] = useState(false)
+  const [reviewProjectId, setReviewProjectId] = useState(null)
 
   // FR13: Deadline management
   const [deadlineProject, setDeadlineProject] = useState(null)
@@ -150,14 +117,6 @@ const TeacherDashboard = () => {
         const { data } = await studentAPI.getByBranch(selectedBranch)
         if (data.students) {
           setRegisteredStudents(data.students)
-          const newDiscussionMap = {}
-          const newRubricScores = {}
-          data.students.forEach(student => {
-            newDiscussionMap[student.id] = []
-            newRubricScores[student.id] = createRubricTemplate()
-          })
-          setDiscussionMap(newDiscussionMap)
-          setRubricScores(newRubricScores)
         }
       } catch {
         toast.error('Failed to load students.')
@@ -392,35 +351,6 @@ const TeacherDashboard = () => {
     navigate('/teacher/branches', { replace: true })
   }, [selectedBranch, user?.branch, navigate])
 
-  useEffect(() => {
-    setCommentDraft('')
-    setSelectedStudentProjects([])
-    setSelectedStudentFeedback([])
-    setSelectedStudentSkills([])
-    if (!selectedStudent) return
-    const fetchStudentDetail = async () => {
-      setLoadingStudentDetail(true)
-      try {
-        const [projRes, skillRes] = await Promise.all([
-          projectAPI.getByStudent(selectedStudent.id),
-          analyticsAPI.getSkillRadar(selectedStudent.id),
-        ])
-        const projects = projRes.data?.projects || []
-        setSelectedStudentProjects(projects)
-        setSelectedStudentSkills(skillRes.data?.skills || [])
-        if (projects.length > 0) {
-          try {
-            const fbRes = await feedbackAPI.getByProject(projects[0].id)
-            setSelectedStudentFeedback(fbRes.data?.feedback || [])
-          } catch { /* no feedback yet */ }
-        }
-      } catch { /* student detail is non-critical */ } finally {
-        setLoadingStudentDetail(false)
-      }
-    }
-    fetchStudentDetail()
-  }, [selectedStudent])
-
   const filteredStudents = useMemo(() => {
     if (!selectedBranch) return []
     return registeredStudents
@@ -432,6 +362,7 @@ const TeacherDashboard = () => {
       .filter(p => p.status === 'pending' || p.status === 'under_review')
       .map(p => ({
         id: p.id,
+        studentId: p.studentId,
         icon: p.status === 'pending' ? UploadCloud : FileText,
         iconBg: p.status === 'pending' ? 'rgba(59, 130, 246, 0.12)' : 'rgba(139, 92, 246, 0.12)',
         iconColor: p.status === 'pending' ? '#3b82f6' : '#8b5cf6',
@@ -460,7 +391,7 @@ const TeacherDashboard = () => {
   const overviewCards = useMemo(() => {
     const total = filteredStudents.length
     const avg = total ? Math.round(filteredStudents.reduce((sum, s) => sum + s.progress, 0) / total) : 0
-    const attention = filteredStudents.filter(student => student.status !== 'On Track').length
+    const attention = filteredStudents.filter(student => !student.projectId || student.status === 'needs revision').length
     return [
       { label: 'Active Students', value: total, icon: Users, accent: 'primary' },
       { label: 'Projects in Review', value: reviewQueue.length, icon: BookOpen, accent: 'violet' },
@@ -468,6 +399,11 @@ const TeacherDashboard = () => {
       { label: 'Avg. Completion', value: `${avg}%`, icon: CheckCircle, accent: 'emerald' }
     ]
   }, [filteredStudents, reviewQueue])
+
+  const openReview = (item) => {
+    setReviewProjectId(item.id)
+    setSelectedStudent(registeredStudents.find(s => s.id === item.studentId) || { id: item.studentId, name: item.student, branch: item.branch })
+  }
 
   const handleSectionChange = (section) => {
     setActiveSection(section)
@@ -494,63 +430,9 @@ const TeacherDashboard = () => {
     setShowSuggestions(false)
   }
 
-  const handleAddComment = async () => {
-    if (!selectedStudent || !commentDraft.trim()) return
-    const newEntry = { author: 'You', message: commentDraft.trim(), time: formatNow() }
-    setDiscussionMap(prev => ({
-      ...prev,
-      [selectedStudent.id]: [...(prev[selectedStudent.id] || []), newEntry]
-    }))
-    setCommentDraft('')
-    toast.success('Comment added')
-  }
-
-  const handleRubricChange = (studentId, field, value) => {
-    setRubricScores(prev => ({
-      ...prev,
-      [studentId]: {
-        ...(prev[studentId] || createRubricTemplate()),
-        [field]: Number(value)
-      }
-    }))
-  }
-
-  const handleAnnouncementSubmit = (e) => {
-    e.preventDefault()
-    if (!announcementForm.title.trim() || !announcementForm.content.trim()) {
-      alert('Please enter a title and description')
-      return
-    }
-    const payload = {
-      id: Date.now(),
-      title: announcementForm.title.trim(),
-      content: announcementForm.content.trim(),
-      timestamp: formatNow(),
-      audience: `${selectedBranch} Students`
-    }
-    setAnnouncements(prev => [payload, ...prev])
-    setAnnouncementForm({ title: '', content: '' })
-  }
-
-  const renderDocumentIcon = (type) => {
-    const iconMap = {
-      pdf: FileText,
-      ppt: FileText,
-      report: FileText,
-      image: Image,
-      zip: Archive
-    }
-    const DocIcon = iconMap[type] || FileText
-    return <DocIcon size={28} />
-  }
-
   if (!selectedBranch) {
     return null
   }
-
-  const selectedDiscussion = selectedStudent ? discussionMap[selectedStudent.id] || [] : []
-  const selectedRubric = selectedStudent ? rubricScores[selectedStudent.id] || createRubricTemplate() : createRubricTemplate()
-  const rubricTotal = Object.values(selectedRubric).reduce((sum, value) => sum + Number(value || 0), 0)
 
   return (
     <DashboardLayout
@@ -595,7 +477,7 @@ const TeacherDashboard = () => {
               <Search size={18} />
               <input
                 type="text"
-                placeholder="Search by roll number"
+                aria-label="Search students" placeholder="Search by roll number or name"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onFocus={() => setShowSuggestions(true)}
@@ -621,9 +503,6 @@ const TeacherDashboard = () => {
                 </div>
               )}
             </div>
-            <Button variant="secondary" size="sm" aria-label="Toggle filter" onClick={() => { }}>
-              <Filter size={18} />
-            </Button>
           </section>
 
           <section className="insights-panel" id="overview">
@@ -684,18 +563,13 @@ const TeacherDashboard = () => {
                         <td>{student.name}</td>
                         <td>{student.projectTitle}</td>
                         <td>
-                          <div className="progress-track">
-                            <div className="progress-track-fill" style={{ width: `${student.progress || 0}%` }}></div>
-                          </div>
-                          <span className="progress-value">{student.progress || 0}%</span>
+                          <PhaseTrack completed={student.completedPhases || 0} total={student.totalPhases || 6} size="sm" />
                         </td>
                         <td>
-                          <span className={`status-chip ${statusClassMap[student.status] || 'pending'}`}>
-                            {student.status}
-                          </span>
+                          <StatusChip status={student.status} />
                         </td>
                         <td className="actions-cell">
-                          <Button variant="outline" size="sm" onClick={() => setSelectedStudent(student)}>View Project</Button>
+                          <Button variant="outline" size="sm" onClick={() => setSelectedStudent(student)}>Open</Button>
                         </td>
                       </tr>
                     ))
@@ -958,9 +832,7 @@ const TeacherDashboard = () => {
                               )}
                             </p>
                           </div>
-                          <span className={`status-chip project-status ${project.status}`}>
-                            {project.status.replace('_', ' ')}
-                          </span>
+                          <StatusChip status={project.status} />
                         </div>
                         <p className="project-description-text">{project.description}</p>
                         <div className="project-card-footer">
@@ -1164,7 +1036,7 @@ const TeacherDashboard = () => {
                             <span>{item.due}</span>
                             <small>{item.timeAgo}</small>
                           </div>
-                          <Button variant="ghost" size="sm">Open</Button>
+                          <Button variant="outline" size="sm" onClick={() => openReview(item)}>Review</Button>
                         </div>
                       </div>
                     )
@@ -1173,252 +1045,16 @@ const TeacherDashboard = () => {
               )}
             </div>
 
-            <div className="announcements-panel" id="announcements">
-              <div className="section-header">
-                <div>
-                  <h2>Announcements</h2>
-                  <p>Share submission windows and review alerts</p>
-                </div>
-              </div>
-              <form className="announcement-form" onSubmit={handleAnnouncementSubmit}>
-                <input
-                  type="text"
-                  placeholder="Announcement title"
-                  value={announcementForm.title}
-                  onChange={(e) => setAnnouncementForm(prev => ({ ...prev, title: e.target.value }))}
-                />
-                <textarea
-                  rows="3"
-                  placeholder="Message"
-                  value={announcementForm.content}
-                  onChange={(e) => setAnnouncementForm(prev => ({ ...prev, content: e.target.value }))}
-                />
-                <Button variant="primary" size="sm" type="submit" icon={<Plus size={16} />}>
-                  Post Update
-                </Button>
-              </form>
-              <div className="announcement-list">
-                {announcements.map(item => (
-                  <div key={item.id} className="announcement-card">
-                    <div className="announcement-meta">
-                      <span className="audience-chip">{item.audience}</span>
-                      <span className="announcement-time">{item.timestamp}</span>
-                    </div>
-                    <h3>{item.title}</h3>
-                    <p>{item.content}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AnnouncementsPanel branch={selectedBranch} canPost />
           </section>
 
           {selectedStudent && (
-            <div className="student-detail-overlay">
-              <div className="student-detail-card">
-                <div className="detail-header">
-                  <div>
-                    <p className="detail-roll">{selectedStudent.prn || selectedStudent.roll || selectedStudent.email}</p>
-                    <h2>{selectedStudent.name}</h2>
-                    <p className="detail-desc">{selectedStudent.projectTitle}</p>
-                  </div>
-                  <Button variant="ghost" size="sm" aria-label="Close" onClick={() => setSelectedStudent(null)}>
-                    <X size={16} />
-                  </Button>
-                </div>
-
-                <div className="detail-grid">
-                  <div className="overview-card">
-                    <h3>Project Overview</h3>
-                    <div className="overview-meta">
-                      <div>
-                        <p className="label">Branch</p>
-                        <p>{selectedStudent.branch}</p>
-                      </div>
-                      <div>
-                        <p className="label">Year</p>
-                        <p>{selectedStudent.year || 'N/A'}</p>
-                      </div>
-                      <div>
-                        <p className="label">Email</p>
-                        <p>{selectedStudent.email}</p>
-                      </div>
-                      <div>
-                        <p className="label">Status</p>
-                        <p className={`status-chip ${statusClassMap[selectedStudent.status] || 'pending'}`}>
-                          {selectedStudent.status}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="progress-large">
-                      <div className="progress-track">
-                        <div className="progress-track-fill" style={{ width: `${selectedStudent.progress}%` }}></div>
-                      </div>
-                      <span>{selectedStudent.progress}% complete</span>
-                    </div>
-                    <p className="muted">{selectedStudent.latestUpdate}</p>
-                  </div>
-
-                  <div className="timeline-card">
-                    <h3>Timeline</h3>
-                    <div className="timeline-horizontal">
-                      {selectedStudent.timeline ? selectedStudent.timeline.map(item => (
-                        <div key={item.label} className={`timeline-node ${item.status}`}>
-                          <span className="timeline-dot"></span>
-                          <p>{item.label}</p>
-                          <small>{item.date}</small>
-                        </div>
-                      )) : (
-                        <p className="muted">Timeline data not available for this student.</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="documents-card">
-                    <h3>Document Viewer</h3>
-                    <div className="document-grid">
-                      {selectedStudent.documents ? selectedStudent.documents.map(doc => (
-                        <div key={doc.name} className="document-card">
-                          <div className="document-icon">{renderDocumentIcon(doc.type)}</div>
-                          <div>
-                            <p>{doc.name}</p>
-                            <small>{doc.size}</small>
-                          </div>
-                          <div className="doc-actions">
-                            <button type="button" title="Preview">
-                              <Eye size={16} />
-                            </button>
-                            <button type="button" title="Download">
-                              <Download size={16} />
-                            </button>
-                          </div>
-                        </div>
-                      )) : (
-                        <p className="muted">No documents uploaded yet.</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="suggestion-card">
-                    <h3>Teacher Suggestion Box</h3>
-                    <div className="suggestion-list">
-                      {selectedDiscussion.length === 0 ? (
-                        <p className="muted">No comments logged yet.</p>
-                      ) : (
-                        selectedDiscussion.map((entry, index) => (
-                          <div key={`${entry.author}-${index}`} className="suggestion-entry">
-                            <div>
-                              <strong>{entry.author}</strong>
-                              <span>{entry.time}</span>
-                            </div>
-                            <p>{entry.message}</p>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                    <div className="suggestion-form">
-                      <textarea
-                        rows="3"
-                        placeholder="Comment, suggest, or guide..."
-                        value={commentDraft}
-                        onChange={(e) => setCommentDraft(e.target.value)}
-                      />
-                      <Button variant="primary" size="sm" icon={<Send size={16} />} onClick={handleAddComment}>
-                        Send
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="rubric-card">
-                    <h3>Previous Feedback</h3>
-                    {loadingStudentDetail ? (
-                      <p className="muted">Loading feedback...</p>
-                    ) : selectedStudentFeedback.length === 0 ? (
-                      <p className="muted">No feedback recorded for this student yet.</p>
-                    ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        {selectedStudentFeedback.map(fb => (
-                          <div key={fb.id} style={{ padding: '10px', background: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                              <strong style={{ fontSize: '0.875rem' }}>{fb.reviewerName || 'Reviewer'}</strong>
-                              <small style={{ color: 'var(--text-muted)' }}>{formatDateIST(fb.createdAt)}</small>
-                            </div>
-                            <div style={{ display: 'flex', gap: '2px', marginBottom: '4px' }}>
-                              {[...Array(5)].map((_, i) => (
-                                <span key={i} style={{ color: i < fb.rating ? '#FFD700' : 'var(--border-primary)' }}>★</span>
-                              ))}
-                            </div>
-                            {fb.comment && <p style={{ fontSize: '0.875rem', margin: 0 }}>{fb.comment}</p>}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {selectedStudentSkills.length > 0 && (
-                    <div className="rubric-card">
-                      <h3>Skill Radar</h3>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <RadarChart data={selectedStudentSkills.slice(0, 8)}>
-                          <PolarGrid stroke="var(--border-primary)" />
-                          <PolarAngleAxis dataKey="skill" tick={{ fontSize: 11, fill: 'var(--text-muted)' }} />
-                          <Radar
-                            name="Skills"
-                            dataKey="value"
-                            stroke="var(--accent)"
-                            fill="var(--accent)"
-                            fillOpacity={0.25}
-                          />
-                        </RadarChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
-
-                  {selectedStudentProjects.length > 0 && (
-                    <div className="rubric-card">
-                      <h3>Submitted Projects</h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        {selectedStudentProjects.map(p => (
-                          <div key={p.id} style={{ padding: '8px 12px', background: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <div>
-                              <p style={{ fontWeight: 600, fontSize: '0.875rem', margin: 0 }}>{p.title}</p>
-                              <small style={{ color: 'var(--text-muted)' }}>{(p.phases || []).filter(ph => ph.completed).length}/{(p.phases || []).length} phases</small>
-                            </div>
-                            <span className={`status-chip ${p.status}`} style={{ fontSize: '0.75rem' }}>{p.status.replace('_', ' ')}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="rubric-card">
-                    <h3>Rubric Evaluation</h3>
-                    <div className="rubric-grid">
-                      {rubricFields.map(field => (
-                        <label key={field.key}>
-                          <div className="rubric-row">
-                            <span>{field.label}</span>
-                            <span>{selectedRubric[field.key]}</span>
-                          </div>
-                          <input
-                            type="range"
-                            min="0"
-                            max="10"
-                            value={selectedRubric[field.key]}
-                            onChange={(e) => handleRubricChange(selectedStudent.id, field.key, e.target.value)}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                    <div className="rubric-total">
-                      <span>Total</span>
-                      <strong>
-                        {rubricTotal} / {maxRubricScore}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <StudentReviewDialog
+              student={selectedStudent}
+              initialProjectId={reviewProjectId}
+              onClose={() => { setSelectedStudent(null); setReviewProjectId(null) }}
+              onPreview={setPreviewFile}
+            />
           )}
 
           {previewFile && <DocPreview file={previewFile} onClose={() => setPreviewFile(null)} />}

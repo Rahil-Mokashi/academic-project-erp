@@ -73,11 +73,11 @@ const AppSidebar = ({ items = [], activeSection, onSectionChange, username, role
                         fontFamily: 'inherit',
                         fontWeight: active ? 600 : 400,
                         height: '38px',
-                        color: active ? 'var(--accent-text)' : 'var(--text-muted)',
-                        backgroundColor: active ? 'var(--accent)' : 'transparent',
+                        color: active ? '#fff' : 'var(--text-muted)',
+                        backgroundColor: active ? 'var(--accent-solid)' : 'transparent',
                         '&:hover': {
-                            backgroundColor: active ? 'var(--accent)' : 'var(--bg-secondary)',
-                            color: active ? 'var(--accent-text)' : 'var(--text-primary)',
+                            backgroundColor: active ? 'var(--accent-solid)' : 'var(--bg-secondary)',
+                            color: active ? '#fff' : 'var(--text-primary)',
                         },
                     }),
                     icon: {

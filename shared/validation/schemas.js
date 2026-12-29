@@ -142,11 +142,18 @@ export const approvalSchema = z.object({ action: z.enum(['approve', 'reject']) }
 // ─── Feedback Schemas ───
 export const createFeedbackSchema = z.object({
     projectId: z.number().int().positive(),
-    rating: z.number().int().min(1).max(5),
+    // Left out by the review forms: the server works it out from the rubric.
+    rating: z.number().int().min(1).max(5).optional(),
     comment: z.string().max(5000).optional(),
     rubricScores: z.record(z.string().max(60), z.number().min(0, 'Rubric scores run from 0 to 10').max(10, 'Rubric scores run from 0 to 10'))
         .refine((scores) => Object.keys(scores).length <= 20, 'Too many rubric fields')
         .optional().default({}),
+}).refine((v) => v.rating || Object.keys(v.rubricScores).length > 0, 'Score at least one criterion or give a rating.');
+
+export const announcementSchema = z.object({
+    title: z.string().trim().min(3, 'Title must be at least 3 characters').max(255),
+    content: z.string().trim().min(3, 'Write a message').max(2000),
+    branch: z.string().trim().min(1, 'Choose a branch').max(50),
 });
 
 // ─── Query Schemas ───

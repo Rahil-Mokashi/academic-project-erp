@@ -71,17 +71,17 @@
 .status-chip.pending,
 .status-chip.under_review {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 .status-chip.approved {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .status-chip.needs_revision {
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
 }
 
 .status-chip.in_progress {
@@ -308,7 +308,7 @@
 
 .kanban-action-btn.done {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .kanban-action-btn.done:hover {
@@ -317,7 +317,7 @@
 
 .kanban-action-btn.undo {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 .kanban-action-btn.undo:hover {
@@ -397,17 +397,17 @@
 
 .priority.high {
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
 }
 
 .priority.medium {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 .priority.low {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 /* ── Documents / Files ── */
@@ -447,13 +447,13 @@
 
 .doc-status.uploaded {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .doc-status.pending,
 .doc-status.draft {
     background: var(--warning-subtle);
-    color: var(--warning);
+    color: var(--warning-ink);
 }
 
 /* ── Progress Section ── */
@@ -791,8 +791,8 @@
 }
 
 .primary-btn {
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--accent-solid);
+    color: #fff;
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -823,7 +823,7 @@
 }
 
 .required {
-    color: var(--error);
+    color: var(--error-ink);
 }
 
 .form-input,
@@ -922,7 +922,7 @@
 
 .remove-file-btn {
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
     border: none;
     border-radius: 50%;
     width: 22px;
@@ -952,7 +952,7 @@
     gap: 0.5rem;
     padding: 0.75rem;
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
     border-radius: var(--radius-md);
     margin-bottom: 1rem;
     font-weight: 600;
@@ -1096,7 +1096,7 @@
 }
 
 .phase-item.completed .phase-name {
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .phase-date {
@@ -1180,7 +1180,7 @@
 
 .save-btn {
     background: var(--success-subtle);
-    color: var(--success);
+    color: var(--success-ink);
 }
 
 .save-btn:hover {
@@ -1189,7 +1189,7 @@
 
 .cancel-btn {
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
 }
 
 .cancel-btn:hover {

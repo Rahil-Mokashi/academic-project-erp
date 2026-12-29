@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { X, Download, ExternalLink, FileText } from 'lucide-react'
+import { Download, ExternalLink, FileText } from 'lucide-react'
 import { fileAPI } from '../../services/api'
+import Dialog from './Dialog'
 import './DocPreview.css'
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml']
@@ -22,6 +23,7 @@ const DocPreview = ({ file, onClose }) => {
     const [url, setUrl] = useState(null)
     const [textContent, setTextContent] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [problem, setProblem] = useState('')
 
     useEffect(() => {
         if (!file) return
@@ -41,8 +43,11 @@ const DocPreview = ({ file, onClose }) => {
                     if (!cancelled) setTextContent(text)
                 }
                 setUrl(presignedUrl)
-            } catch {
-                if (!cancelled) setUrl(null)
+            } catch (error) {
+                if (!cancelled) {
+                    setUrl(null)
+                    setProblem(error.response?.data?.message || '')
+                }
             } finally {
                 if (!cancelled) setLoading(false)
             }
@@ -59,10 +64,7 @@ const DocPreview = ({ file, onClose }) => {
     const canPreview = isImage || isPdf || isText
 
     return (
-        <div className="doc-preview-overlay" onClick={onClose}>
-            <div className="doc-preview-panel" onClick={e => e.stopPropagation()}>
-                <div className="doc-preview-header">
-                    <h4><FileText size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />{file.originalName}</h4>
+        <Dialog title={file.originalName} onClose={onClose} width={960}>
                     <div className="doc-preview-header-actions">
                         {url && (
                             <a href={url} target="_blank" rel="noopener noreferrer" download>
@@ -74,16 +76,14 @@ const DocPreview = ({ file, onClose }) => {
                                 <ExternalLink size={14} /> Open
                             </a>
                         )}
-                        <button type="button" onClick={onClose}><X size={14} /></button>
                     </div>
-                </div>
                 <div className="doc-preview-body">
                     {loading ? (
                         <p style={{ color: 'var(--text-muted)' }}>Loading preview…</p>
                     ) : !url ? (
                         <div className="doc-preview-unsupported">
                             <FileText size={40} />
-                            <p>Could not load file.</p>
+                            <p>{problem || 'Could not load the file.'}</p>
                         </div>
                     ) : isPdf ? (
                         <iframe src={url} title={file.originalName} />
@@ -99,8 +99,7 @@ const DocPreview = ({ file, onClose }) => {
                         </div>
                     )}
                 </div>
-            </div>
-        </div>
+        </Dialog>
     )
 }
 

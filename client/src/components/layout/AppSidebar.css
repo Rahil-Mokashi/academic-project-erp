@@ -15,8 +15,8 @@
     font-size: 0.6875rem;
     font-weight: 700;
     border-radius: 9px;
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--accent-solid);
+    color: #fff;
     line-height: 1;
 }
 
@@ -124,8 +124,8 @@
     width: 34px;
     height: 34px;
     border-radius: 8px;
-    background: var(--accent);
-    color: var(--accent-text);
+    background: var(--accent-solid);
+    color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -170,7 +170,7 @@
     border-radius: 8px;
     border: none;
     background: var(--error-subtle);
-    color: var(--error);
+    color: var(--error-ink);
     font-family: inherit;
     font-size: 0.8125rem;
     font-weight: 500;

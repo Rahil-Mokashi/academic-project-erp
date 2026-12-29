@@ -10,7 +10,6 @@
     border: none;
     border-radius: var(--radius-md);
     cursor: pointer;
-    outline: none;
     transition: all var(--transition-fast);
     white-space: nowrap;
     line-height: 1.5;
@@ -35,12 +34,12 @@
 
 /* ── Variants ── */
 .aprs-btn--primary {
-    background: var(--accent);
+    background: var(--accent-solid);
     color: #fff;
 }
 
 .aprs-btn--primary:hover:not(:disabled) {
-    background: var(--accent-hover);
+    background: #1d4ed8;
 }
 
 .aprs-btn--secondary {
@@ -65,17 +64,17 @@
 }
 
 .aprs-btn--danger {
-    background: var(--error);
+    background: #c62828;
     color: #fff;
 }
 
 .aprs-btn--danger:hover:not(:disabled) {
-    background: #dc2626;
+    background: #a81f1f;
 }
 
 .aprs-btn--outline {
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-text);
     border: 1px solid var(--border-primary);
 }
 

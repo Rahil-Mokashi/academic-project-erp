@@ -105,7 +105,7 @@ A cloud-based web application that serves as a private repository for the colleg
 
 ### 3.5 Feedback & Evaluation
 
-- ✅ **FR17 - Structured Rubric Scoring:** Teachers and experts evaluate projects using a 5-dimension rubric (each 0-10):
+- ✅ **FR17 - Structured Rubric Scoring** *(teacher side working since 30 Dec 2026; before that the teacher's scores and comments stayed in the browser and were never saved)***:** Teachers and experts evaluate projects using a 5-dimension rubric (each 0-10):
   - Technical Depth
   - Innovation & Originality
   - Documentation Quality
@@ -127,7 +127,7 @@ A cloud-based web application that serves as a private repository for the colleg
   - Phase overdue
   - Group invitation received / accepted / declined
   - Announcement posted by teacher
-- ✅ **FR22 - Teacher Announcements:** Teachers can post branch-wide announcements (title + message). All students in the branch see the announcement on their dashboard.
+- ✅ **FR22 - Teacher Announcements** *(saved and shown to students since 30 Dec 2026; before that they disappeared on reload)***:** Teachers can post branch-wide announcements (title + message). All students in the branch see the announcement on their dashboard.
 - ✅ **FR23 - Mark Read / Read All:** Users can mark individual notifications as read, or mark all as read.
 
 ### 3.7 Analytics & Placement
@@ -136,7 +136,7 @@ A cloud-based web application that serves as a private repository for the colleg
   - Domain tags from their projects
   - Rubric scores from teacher/expert evaluations
   - Number of completed phases
-- ✅ **FR25 - Industry Filter (Top-N):** TNP/companies can search "Top N students in [Domain]" ranked by project quality (stars, rubric scores) rather than just CGPA.
+- ✅ **FR25 - Industry Filter (Top-N):** TNP/companies can search "Top N students in [Domain]" ranked by the average star rating of reviews rather than just CGPA. The number of reviews is always shown, and students without a review are listed as not reviewed. Reviews saved by experts before 30 Dec 2026 used a wrong conversion (a 10-point average cut off at 5 stars), so those ratings are too high.
 - ✅ **FR26 - Department Analytics:** Per-branch aggregated stats:
   - Total students & projects
   - Approved vs pending vs overdue
@@ -464,7 +464,7 @@ completed ──(semester ends)──→ archived
 
 ### 10.2 Star Calculation
 
-Stars = count of completed phases (0–6). Displayed as visual rating on project cards.
+The `stars` column counts completed phases (0–6). It is shown as "phases complete", never as a rating. Review ratings (1–5 stars) are separate: half the average of the 0–10 rubric scores, rounded (`shared/scoring.js`).
 
 ### 10.3 Skill Radar Dimensions
 

@@ -29,13 +29,20 @@
 
   --text-primary: #18181b;
   --text-secondary: #52525b;
-  --text-muted: #a1a1aa;
+  --text-muted: #63636e;
   --text-inverse: #fafafa;
 
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-solid: #2563eb; /* carries white text */
+  --accent-soft: #93b4f8;
+  --track-empty: #d9dce3;
+  --star: #b45309;
+  --success-ink: #15703a;
+  --warning-ink: #92400e;
+  --error-ink: #b91c1c;
   --accent-subtle: rgba(59, 130, 246, 0.1);
-  --accent-text: #2563eb;
+  --accent-text: #1d4ed8;
 
   --success: #22c55e;
   --success-subtle: rgba(34, 197, 94, 0.1);
@@ -84,11 +91,18 @@ html[data-theme='dark'] {
 
   --text-primary: #fafafa;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
+  --text-muted: #9a9aa5;
   --text-inverse: #18181b;
 
   --accent: #3b82f6;
   --accent-hover: #60a5fa;
+  --accent-solid: #2563eb;
+  --accent-soft: #274a86;
+  --track-empty: #30333b;
+  --star: #fbbf24;
+  --success-ink: #4ade80;
+  --warning-ink: #fbbf24;
+  --error-ink: #f87171;
   --accent-subtle: rgba(59, 130, 246, 0.15);
   --accent-text: #60a5fa;
 
@@ -233,7 +247,6 @@ button {
   font-size: 0.875rem;
   cursor: pointer;
   border: none;
-  outline: none;
   transition: all var(--transition-fast);
 }
 
@@ -249,7 +262,7 @@ button {
 }
 
 .btn-primary {
-  background: var(--accent);
+  background: var(--accent-solid);
   color: #fff;
 }
 
@@ -343,17 +356,17 @@ button {
 
 .chip-success {
   background: var(--success-subtle);
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .chip-error {
   background: var(--error-subtle);
-  color: var(--error);
+  color: var(--error-ink);
 }
 
 .chip-warning {
   background: var(--warning-subtle);
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .chip-info {
@@ -584,5 +597,22 @@ tbody tr:hover {
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* ── Keyboard focus and motion ── */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

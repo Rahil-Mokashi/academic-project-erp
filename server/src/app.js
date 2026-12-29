@@ -18,6 +18,7 @@ const fileRoutes = require('./routes/file.routes');
 const portfolioRoutes = require('./routes/portfolio.routes');
 const reportRoutes = require('./routes/report.routes');
 const categoryRoutes = require('./routes/category.routes');
+const announcementRoutes = require('./routes/announcement.routes');
 const adminRoutes = require('./routes/admin.routes');
 
 const app = express();
@@ -80,6 +81,7 @@ app.use('/api/files', uploadLimiter, fileRoutes);
 app.use('/api/portfolio', portfolioRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/categories', categoryRoutes);
+app.use('/api/announcements', announcementRoutes);
 app.use('/api/admin', adminRoutes);
 
 // ─── 404 Handler ───

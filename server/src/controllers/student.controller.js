@@ -54,11 +54,14 @@ const getStudentsByBranch = async (req, res) => {
                 }
 
                 let progress = 0;
+                let completedPhases = 0;
+                let totalPhases = 0;
                 if (latestProject) {
                     const phases = await db.select()
                         .from(projectPhases)
                         .where(eq(projectPhases.projectId, latestProject.id));
-                    const completedPhases = phases.filter((p) => p.completed).length;
+                    completedPhases = phases.filter((p) => p.completed).length;
+                    totalPhases = phases.length;
                     progress = phases.length > 0 ? Math.round((completedPhases / phases.length) * 100) : 0;
                 }
 
@@ -71,6 +74,8 @@ const getStudentsByBranch = async (req, res) => {
                     year: student.year,
                     projectTitle: latestProject ? latestProject.title : 'No project uploaded',
                     progress,
+                    completedPhases,
+                    totalPhases,
                     status: latestProject ? latestProject.status.replace('_', ' ') : 'No Project',
                     latestUpdate: latestProject
                         ? latestProject.description.substring(0, 50) + '...'

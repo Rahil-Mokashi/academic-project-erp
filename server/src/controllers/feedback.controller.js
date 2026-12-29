@@ -1,6 +1,7 @@
 const { eq, desc } = require('drizzle-orm');
 const { getDB } = require('../config/db');
 const { feedback, users, notifications } = require('../db/schema');
+const { starsFromRubric } = require('../../../shared/scoring.js');
 const logger = require('../utils/logger');
 const { findVisibleProject, isOnTeam } = require('../policies/project.policy');
 
@@ -10,7 +11,8 @@ const { findVisibleProject, isOnTeam } = require('../policies/project.policy');
 const createFeedback = async (req, res) => {
     try {
         const db = getDB();
-        const { projectId, rating, comment, rubricScores } = req.body;
+        const { projectId, comment, rubricScores } = req.body;
+        const rating = req.body.rating ?? starsFromRubric(rubricScores);
         const reviewerId = req.user.id;
 
         // Verify project exists

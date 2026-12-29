@@ -1,4 +1,4 @@
-const { eq, and, desc, count, inArray } = require('drizzle-orm');
+const { eq, and, count, inArray } = require('drizzle-orm');
 const { getDB } = require('../config/db');
 const { users, projects, projectPhases, projectFiles, feedback } = require('../db/schema');
 const logger = require('../utils/logger');
@@ -127,6 +127,9 @@ const getDepartmentStats = async (req, res) => {
 
 /**
  * GET /api/analytics/top-students
+ * Ranked by the average review (1 to 5 stars), always with the number of
+ * reviews behind it. Students nobody has reviewed come last, marked as such;
+ * completed phases are reported but do not affect the order.
  */
 const getTopStudents = async (req, res) => {
     try {
@@ -136,65 +139,65 @@ const getTopStudents = async (req, res) => {
 
         const allProjects = await db.select({
             id: projects.id,
-            title: projects.title,
             domainTags: projects.domainTags,
             stars: projects.stars,
-            status: projects.status,
             studentId: projects.studentId,
             studentName: users.username,
             studentEmail: users.email,
             studentBranch: users.branch,
         })
             .from(projects)
-            .leftJoin(users, eq(projects.studentId, users.id))
-            .where(visibleTo(req.user))
-            .orderBy(desc(projects.stars));
+            .innerJoin(users, eq(projects.studentId, users.id))
+            .where(visibleTo(req.user));
 
-        // Filter by domain if provided
-        let filtered = allProjects;
-        if (domain) {
-            filtered = allProjects.filter((p) =>
-                Array.isArray(p.domainTags) && p.domainTags.some((tag) =>
-                    tag.toLowerCase().includes(domain.toLowerCase())
-                )
-            );
-        }
+        const matching = domain
+            ? allProjects.filter((p) => Array.isArray(p.domainTags)
+                && p.domainTags.some((tag) => tag.toLowerCase().includes(domain.toLowerCase())))
+            : allProjects;
 
-        // Group by student and calculate aggregate
-        const studentMap = {};
-        for (const p of filtered) {
-            if (!studentMap[p.studentId]) {
-                studentMap[p.studentId] = {
+        const reviews = matching.length === 0 ? [] : await db
+            .select({ projectId: feedback.projectId, rating: feedback.rating })
+            .from(feedback)
+            .where(inArray(feedback.projectId, matching.map((p) => p.id)));
+
+        const byStudent = new Map();
+        const ownerOf = new Map();
+        for (const p of matching) {
+            ownerOf.set(p.id, p.studentId);
+            if (!byStudent.has(p.studentId)) {
+                byStudent.set(p.studentId, {
                     studentId: p.studentId,
                     studentName: p.studentName,
                     ...(isStaff(req.user) ? { studentEmail: p.studentEmail } : {}),
                     branch: p.studentBranch,
-                    totalStars: 0,
                     projectCount: 0,
+                    phasesComplete: 0,
+                    ratings: [],
                     domains: new Set(),
-                };
+                });
             }
-            studentMap[p.studentId].totalStars += p.stars;
-            studentMap[p.studentId].projectCount += 1;
-            if (Array.isArray(p.domainTags)) {
-                p.domainTags.forEach((t) => studentMap[p.studentId].domains.add(t));
-            }
+            const student = byStudent.get(p.studentId);
+            student.projectCount += 1;
+            student.phasesComplete += p.stars;
+            if (Array.isArray(p.domainTags)) p.domainTags.forEach((tag) => student.domains.add(tag));
         }
+        for (const review of reviews) byStudent.get(ownerOf.get(review.projectId)).ratings.push(review.rating);
 
-        const ranked = Object.values(studentMap)
-            .map((s) => ({
-                ...s,
-                domains: Array.from(s.domains),
-                averageStars: Math.round((s.totalStars / s.projectCount) * 10) / 10,
+        const students = [...byStudent.values()]
+            .map(({ ratings, domains, ...student }) => ({
+                ...student,
+                domains: [...domains],
+                reviewCount: ratings.length,
+                averageRating: ratings.length
+                    ? Math.round((ratings.reduce((sum, r) => sum + r, 0) / ratings.length) * 10) / 10
+                    : null,
             }))
-            .sort((a, b) => b.totalStars - a.totalStars)
+            .sort((x, y) => (y.averageRating ?? 0) - (x.averageRating ?? 0)
+                || y.reviewCount - x.reviewCount
+                || x.studentName.localeCompare(y.studentName))
             .slice(0, limitNum);
 
-        res.status(200).json({
-            message: 'Top students retrieved',
-            students: ranked,
-            domain: domain || 'all',
-        });
+        res.status(200).json({ message: 'Top students retrieved', students, domain: domain || 'all' });
     } catch (error) {
         logger.error('ANALYTICS', 'Get top students failed', error);
         res.status(500).json({ message: 'Internal Server Error.' });

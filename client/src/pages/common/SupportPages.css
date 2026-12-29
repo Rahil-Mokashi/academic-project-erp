@@ -118,8 +118,8 @@
   padding: 0.6rem 1.25rem;
   border-radius: var(--radius-md);
   border: none;
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--accent-solid);
+  color: #fff;
   font-weight: 600;
   font-size: 0.875rem;
   cursor: pointer;
@@ -300,12 +300,12 @@
 
 .password-msg.error {
   background: var(--error-subtle);
-  color: var(--error);
+  color: var(--error-ink);
 }
 
 .password-msg.success {
   background: var(--success-subtle);
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .password-modal-actions {

@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { User, Star, Folder, CheckCircle, ArrowLeft, ExternalLink } from 'lucide-react'
+import { User, Folder, CheckCircle, ArrowLeft } from 'lucide-react'
 import { portfolioAPI } from '../../services/api'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import Button from '../../components/ui/Button'
+import PhaseTrack from '../../components/ui/PhaseTrack'
+import StatusChip from '../../components/ui/StatusChip'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 
@@ -65,7 +67,7 @@ const PortfolioPage = () => {
 
                     {/* Profile Header */}
                     <div style={{ background: 'var(--bg-secondary)', borderRadius: '16px', padding: '32px', marginBottom: '24px', display: 'flex', gap: '24px', alignItems: 'center', border: '1px solid var(--border-subtle)' }}>
-                        <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--accent)', color: 'var(--accent-text)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 700, flexShrink: 0 }}>
+                        <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--accent-solid)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem', fontWeight: 700, flexShrink: 0 }}>
                             {(user.username || '?')[0].toUpperCase()}
                         </div>
                         <div>
@@ -85,10 +87,9 @@ const PortfolioPage = () => {
                     </div>
 
                     {/* Stats */}
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '24px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', marginBottom: '24px' }}>
                         {[
                             { label: 'Projects', value: stats.totalProjects, icon: Folder },
-                            { label: 'Total Stars', value: stats.totalStars, icon: Star },
                             { label: 'Phases Done', value: stats.completedPhases, icon: CheckCircle },
                             { label: 'Total Phases', value: stats.totalPhases, icon: User },
                         ].map(s => (
@@ -107,8 +108,6 @@ const PortfolioPage = () => {
                     ) : (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                             {projects.map(project => {
-                                const completedPhases = (project.phases || []).filter(p => p.completed).length
-                                const totalPhases = (project.phases || []).length
                                 return (
                                     <div key={project.id} style={{ background: 'var(--bg-secondary)', borderRadius: '12px', padding: '20px', border: '1px solid var(--border-subtle)' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -117,9 +116,7 @@ const PortfolioPage = () => {
                                                 <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: '0 0 8px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                                                     <span>{project.uniqueProjectId}</span>
                                                     <span>·</span>
-                                                    <span>★ {project.stars || 0}</span>
-                                                    <span>·</span>
-                                                    <span className={`status-chip ${project.status}`}>{project.status}</span>
+                                                    <StatusChip status={project.status} />
                                                     {project.sponsoredBy && (
                                                         <span style={{ padding: '2px 8px', background: 'rgba(255, 193, 7, 0.15)', color: '#ffb300', border: '1px solid rgba(255, 193, 7, 0.3)', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
                                                             Sponsor: {project.sponsoredBy}
@@ -136,12 +133,7 @@ const PortfolioPage = () => {
                                                 ))}
                                             </div>
                                         )}
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <div style={{ flex: 1, background: 'var(--border-primary)', borderRadius: '4px', height: '8px', overflow: 'hidden' }}>
-                                                <div style={{ width: `${totalPhases ? (completedPhases / totalPhases) * 100 : 0}%`, height: '100%', background: 'var(--accent)', borderRadius: '4px' }} />
-                                            </div>
-                                            <span style={{ fontSize: '0.8125rem', fontWeight: 600 }}>{completedPhases}/{totalPhases}</span>
-                                        </div>
+                                        <PhaseTrack phases={project.phases || []} />
                                     </div>
                                 )
                             })}
