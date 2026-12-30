@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
-import { Mail, Phone, User, Lock, Eye, EyeOff, X } from 'lucide-react'
+import { Mail, Phone, User, Lock, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { userAPI, authAPI } from '../../services/api'
 import toast from 'react-hot-toast'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import Button from '../../components/ui/Button'
+import Dialog from '../../components/ui/Dialog'
 import './SupportPages.css'
 
 const ProfilePage = () => {
@@ -186,8 +187,9 @@ const ProfilePage = () => {
                 </div>
               </label>
               <div className="form-group-bio">
-                <label>Bio</label>
+                <label htmlFor="bio">Bio</label>
                 <textarea
+                  id="bio"
                   rows="3"
                   value={profile.bio}
                   onChange={(e) => handleChange('bio', e.target.value)}
@@ -258,29 +260,18 @@ const ProfilePage = () => {
 
         {/* Password Change Modal */}
         {showPasswordModal && (
-          <div className="password-modal-overlay">
-            <div className="password-modal">
-              <div className="password-modal-header">
-                <h2>Change Password</h2>
-                <button
-                  type="button"
-                  className="btn-icon"
-                  onClick={() => {
-                    setShowPasswordModal(false)
-                    setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' })
-                    setPasswordError('')
-                    setPasswordMessage('')
-                  }}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
+          <Dialog title="Change password" width={420} onClose={() => {
+            setShowPasswordModal(false)
+            setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' })
+            setPasswordError('')
+            setPasswordMessage('')
+          }}>
               <form onSubmit={handleUpdatePassword}>
                 <div className="password-field">
-                  <label>Current Password</label>
+                  <label htmlFor="currentPassword">Current Password</label>
                   <div className="password-input-wrap">
                     <input
+                      id="currentPassword"
                       type={showPasswords.current ? 'text' : 'password'}
                       value={passwordData.currentPassword}
                       onChange={(e) => handlePasswordChange('currentPassword', e.target.value)}
@@ -289,6 +280,7 @@ const ProfilePage = () => {
                     <button
                       type="button"
                       className="toggle-vis"
+                      aria-label={showPasswords.current ? 'Hide password' : 'Show password'}
                       onClick={() => setShowPasswords(prev => ({ ...prev, current: !prev.current }))}
                     >
                       {showPasswords.current ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -297,9 +289,10 @@ const ProfilePage = () => {
                 </div>
 
                 <div className="password-field">
-                  <label>New Password</label>
+                  <label htmlFor="newPassword">New Password</label>
                   <div className="password-input-wrap">
                     <input
+                      id="newPassword"
                       type={showPasswords.new ? 'text' : 'password'}
                       value={passwordData.newPassword}
                       onChange={(e) => handlePasswordChange('newPassword', e.target.value)}
@@ -308,6 +301,7 @@ const ProfilePage = () => {
                     <button
                       type="button"
                       className="toggle-vis"
+                      aria-label={showPasswords.new ? 'Hide password' : 'Show password'}
                       onClick={() => setShowPasswords(prev => ({ ...prev, new: !prev.new }))}
                     >
                       {showPasswords.new ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -316,9 +310,10 @@ const ProfilePage = () => {
                 </div>
 
                 <div className="password-field">
-                  <label>Confirm New Password</label>
+                  <label htmlFor="confirmPassword">Confirm New Password</label>
                   <div className="password-input-wrap">
                     <input
+                      id="confirmPassword"
                       type={showPasswords.confirm ? 'text' : 'password'}
                       value={passwordData.confirmPassword}
                       onChange={(e) => handlePasswordChange('confirmPassword', e.target.value)}
@@ -327,6 +322,7 @@ const ProfilePage = () => {
                     <button
                       type="button"
                       className="toggle-vis"
+                      aria-label={showPasswords.confirm ? 'Hide password' : 'Show password'}
                       onClick={() => setShowPasswords(prev => ({ ...prev, confirm: !prev.confirm }))}
                     >
                       {showPasswords.confirm ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -364,8 +360,7 @@ const ProfilePage = () => {
                   </button>
                 </div>
               </form>
-            </div>
-          </div>
+          </Dialog>
         )}
       </main>
     </DashboardLayout>

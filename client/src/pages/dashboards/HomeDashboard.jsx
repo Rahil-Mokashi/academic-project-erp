@@ -3,11 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import DashboardLayout from '../../components/layout/DashboardLayout'
 import { useAuth } from '../../context/AuthContext'
 import { projectAPI, notificationAPI } from '../../services/api'
-import { FolderOpen, Clock, CheckCircle, Users, BookOpen, BarChart2, Bell, BadgeCheck } from 'lucide-react'
+import Button from '../../components/ui/Button'
+import PhaseTrack from '../../components/ui/PhaseTrack'
+import Skeleton from '../../components/ui/Skeleton'
+import StatusChip from '../../components/ui/StatusChip'
+import { FolderOpen, CheckCircle, Users, BookOpen, BarChart2, BadgeCheck } from 'lucide-react'
 import toast from 'react-hot-toast'
 import './HomeDashboard.css'
 
-const CACHE_KEY_PREFIX = 'aprs_home_cache'
+const CACHE_KEY_PREFIX = 'aprs_home_cache_v2'
 const CACHE_TTL = 2 * 60 * 1000 // 2 minutes
 
 const getCacheKey = (user) => `${CACHE_KEY_PREFIX}_${user?.id || 'anon'}_${user?.role || 'na'}`
@@ -58,6 +62,7 @@ const HomeDashboard = () => {
   const navigate = useNavigate()
   const [projectStats, setProjectStats] = useState({ total: 0, pending: 0, approved: 0, inProgress: 0 })
   const [recentNotifs, setRecentNotifs] = useState([])
+  const [myProjects, setMyProjects] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -69,6 +74,7 @@ const HomeDashboard = () => {
     if (cached) {
       setProjectStats(cached.projectStats)
       setRecentNotifs(cached.recentNotifs)
+      setMyProjects(cached.myProjects || [])
       setLoading(false)
       return
     }
@@ -94,9 +100,13 @@ const HomeDashboard = () => {
           inProgress: all.filter(p => p.status === 'under_review' || p.status === 'needs_revision').length,
         }
         const notifs = notifRes.data.notifications?.slice(0, 4) || []
+        const mine = user.role === 'student'
+          ? all.slice(0, 3).map(({ id, title, status, phases }) => ({ id, title, status, phases }))
+          : []
         setProjectStats(stats)
         setRecentNotifs(notifs)
-        setCache(cacheKey, { projectStats: stats, recentNotifs: notifs })
+        setMyProjects(mine)
+        setCache(cacheKey, { projectStats: stats, recentNotifs: notifs, myProjects: mine })
       } catch {
         toast.error('Failed to load dashboard data.')
       } finally {
@@ -108,85 +118,73 @@ const HomeDashboard = () => {
 
   const links = useMemo(() => roleLinks[user?.role] || roleLinks.student, [user?.role])
 
-  const statCards = useMemo(() => [
-    { label: 'Total Projects', value: projectStats.total, icon: FolderOpen },
-    { label: 'Pending Review', value: projectStats.pending, icon: Clock },
-    { label: 'Approved', value: projectStats.approved, icon: CheckCircle },
-    { label: 'In Review', value: projectStats.inProgress, icon: BarChart2 },
-  ], [projectStats])
+  const nextPhase = (project) => project.phases.find(p => !p.completed)
+  const figures = [
+    ['Projects', projectStats.total],
+    ['Waiting for review', projectStats.pending],
+    ['Approved', projectStats.approved],
+    ['In review or revision', projectStats.inProgress],
+  ]
 
   return (
     <DashboardLayout>
       <main className="page-content">
         <div className="page-heading">
-          <h1>Workspace Overview</h1>
-          <p>{`Welcome back, ${user?.username || 'User'} — ${user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : ''} · ${user?.branch || ''}`}</p>
+          <h1>Welcome back, {user?.username || 'there'}</h1>
+          <p>{user?.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : ''}{user?.branch ? `, ${user.branch}` : ''}</p>
         </div>
-        <div className="home-grid">
 
-          <section className="home-card stats-card">
-            <h3>Platform Overview</h3>
-            <div className="stats-row">
-              {statCards.map(({ label, value, icon: Icon }) => (
-                <div key={label} className="stat-pill">
-                  <Icon size={18} />
-                  <strong>{loading ? '–' : value}</strong>
-                  <p>{label}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="home-card">
-            <h3>Quick Navigation</h3>
-            <p className="home-muted" style={{ marginBottom: '0.75rem' }}>Jump to your most-used areas.</p>
-            <div className="quick-links">
-              {links.map(({ label, path, icon: Icon }) => (
-                <button
-                  key={label}
-                  className="quick-link-btn"
-                  onClick={() => navigate(path)}
-                >
-                  <Icon size={16} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="home-card">
-            <h3><Bell size={16} /> Recent Notifications</h3>
-            {recentNotifs.length === 0 ? (
-              <p className="home-muted" style={{ marginTop: '0.5rem' }}>
-                {loading ? 'Loading…' : 'No notifications yet.'}
-              </p>
-            ) : (
-              <ul className="notif-preview-list">
-                {recentNotifs.map(n => (
-                  <li key={n.id} className={`notif-preview-item${n.read ? '' : ' unread'}`}>
-                    <span className="notif-title">{n.title}</span>
-                    <span className="notif-msg">{n.message}</span>
-                  </li>
+        <div className="home-layout">
+          <div className="home-main">
+            {user?.role === 'student' ? (
+              <section>
+                <h2>Your projects</h2>
+                {loading ? <Skeleton rows={2} height={88} /> : myProjects.length === 0 ? (
+                  <div className="home-empty">
+                    <p>You have no project yet. Start one, and its six phases appear here.</p>
+                    <Button onClick={() => navigate('/student')}>Start a project</Button>
+                  </div>
+                ) : myProjects.map(project => (
+                  <button key={project.id} type="button" className="home-project" onClick={() => navigate('/student')}>
+                    <span className="home-project-head"><strong>{project.title}</strong><StatusChip status={project.status} /></span>
+                    <PhaseTrack phases={project.phases} size="lg" />
+                    <span className="home-project-next">{nextPhase(project) ? `Next: ${nextPhase(project).phaseName}` : 'All phases complete'}</span>
+                  </button>
                 ))}
-              </ul>
+              </section>
+            ) : (
+              <section>
+                <h2>{user?.role === 'expert' ? 'Public projects' : 'All projects'}</h2>
+                <dl className="figure-row">
+                  {figures.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{loading ? '–' : value}</dd></div>)}
+                </dl>
+              </section>
             )}
-            <button className="see-all-btn" onClick={() => navigate('/profile')}>
-              View Profile & Settings →
-            </button>
-          </section>
 
-          <section className="home-card">
-            <h3>Tips</h3>
-            <ul className="reminder-list">
-              <li>Use the top navigation bar to switch sections.</li>
-              <li>Dark mode toggle is next to the notification bell.</li>
-              {user?.role === 'student' && <li>Mark phases complete as you progress.</li>}
-              {user?.role === 'teacher' && <li>Approve projects and set deadlines from the branch view.</li>}
-              {user?.role === 'admin' && <li>Admins can manage all branches — switch branches from the dashboard.</li>}
-              {user?.role === 'expert' && <li>Evaluate and score public projects across all branches.</li>}
-            </ul>
-          </section>
+            <section>
+              <h2>Latest notifications</h2>
+              {loading ? <Skeleton rows={2} /> : recentNotifs.length === 0 ? <p>Nothing new. Reviews, invitations and announcements will show up here.</p> : (
+                <ul className="notif-preview-list">
+                  {recentNotifs.map(n => (
+                    <li key={n.id} className={`notif-preview-item${n.read ? '' : ' unread'}`}>
+                      <span className="notif-title">{n.title}</span>
+                      <span className="notif-msg">{n.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
 
+          <nav className="quick-links" aria-label="Shortcuts">
+            <h2>Go to</h2>
+            {links.map(({ label, path, icon: Icon }) => (
+              <button key={label} type="button" className="quick-link-btn" onClick={() => navigate(path)}>
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+          </nav>
         </div>
       </main>
     </DashboardLayout>
@@ -194,4 +192,3 @@ const HomeDashboard = () => {
 }
 
 export default HomeDashboard
-

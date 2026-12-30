@@ -85,7 +85,7 @@
   align-items: center;
   justify-content: center;
   background: var(--accent-subtle);
-  color: var(--accent);
+  color: var(--accent-text);
   transition: transform var(--transition-base);
 }
 
@@ -109,7 +109,7 @@
 
 .selection-card-arrow {
   font-size: 1.25rem;
-  color: var(--accent);
+  color: var(--accent-text);
   opacity: 0;
   transition: opacity var(--transition-fast);
 }

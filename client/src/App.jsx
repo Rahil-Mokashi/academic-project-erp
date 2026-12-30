@@ -1,25 +1,31 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import LandingPage from './pages/common/LandingPage'
 import RoleSelection from './pages/common/RoleSelection'
 import LoginPage from './pages/auth/LoginPage'
 import SignupPage from './pages/auth/SignupPage'
-import TeacherDashboard from './pages/dashboards/TeacherDashboard'
-import StudentDashboard from './pages/dashboards/StudentDashboard'
-import IndustryExpertDashboard from './pages/dashboards/IndustryExpertDashboard'
-import BranchSelection from './pages/common/BranchSelection'
-import ProfilePage from './pages/common/ProfilePage'
-import HelpPage from './pages/common/HelpPage'
-import HomeDashboard from './pages/dashboards/HomeDashboard'
 import ForgotPassword from './pages/auth/ForgotPassword'
 import ResetPassword from './pages/auth/ResetPassword'
 import ProtectedRoute from './components/auth/ProtectedRoute'
 import PublicOnlyRoute from './components/auth/PublicOnlyRoute'
 import NotFound from './pages/common/NotFound'
-import PortfolioPage from './pages/common/PortfolioPage'
-import { MyPassportPage, SharedPassportPage } from './pages/common/SkillPassportPage'
+import Skeleton from './components/ui/Skeleton'
+
+// Dashboards load when they are opened, so the first page stays light
+const TeacherDashboard = lazy(() => import('./pages/dashboards/TeacherDashboard'))
+const StudentDashboard = lazy(() => import('./pages/dashboards/StudentDashboard'))
+const IndustryExpertDashboard = lazy(() => import('./pages/dashboards/IndustryExpertDashboard'))
+const BranchSelection = lazy(() => import('./pages/common/BranchSelection'))
+const ProfilePage = lazy(() => import('./pages/common/ProfilePage'))
+const HelpPage = lazy(() => import('./pages/common/HelpPage'))
+const HomeDashboard = lazy(() => import('./pages/dashboards/HomeDashboard'))
+const PortfolioPage = lazy(() => import('./pages/common/PortfolioPage'))
+const MyPassportPage = lazy(() => import('./pages/common/SkillPassportPage').then(m => ({ default: m.MyPassportPage })))
+const SharedPassportPage = lazy(() => import('./pages/common/SkillPassportPage').then(m => ({ default: m.SharedPassportPage })))
 
 function App() {
   return (
+    <Suspense fallback={<div className="page-content"><Skeleton rows={4} /></div>}>
     <Routes>
       {/* Public routes — redirect to dashboard if already authenticated */}
       <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
@@ -46,6 +52,7 @@ function App() {
 
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </Suspense>
   )
 }
 

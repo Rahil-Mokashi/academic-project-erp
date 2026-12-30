@@ -1,59 +1,26 @@
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 1rem;
-}
+/* ── Home ── */
+.home-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 2.5rem; align-items: start; }
+.home-main { display: grid; gap: 2.25rem; min-width: 0; }
+.home-layout h2 { font-size: 1.0625rem; margin-bottom: 0.75rem; }
 
-.home-card {
+.home-project {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.125rem 1.25rem;
   background: var(--bg-primary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);
-  padding: 1.5rem;
-}
-
-.home-card h3 {
-  font-size: 0.875rem;
-  font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 0.25rem;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  text-align: left;
 }
 
-.stats-card {
-  grid-column: 1 / -1;
-}
-
-.stats-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 0.75rem;
-  margin-top: 1rem;
-}
-
-.stat-pill {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.stat-pill strong {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1;
-}
-
-.stat-pill p {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  margin: 0;
-}
+.home-project + .home-project { margin-top: 0.75rem; }
+.home-project:hover { border-color: var(--accent); }
+.home-project-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.home-project-head strong { font-size: 1.0625rem; font-weight: 600; }
+.home-project-next { color: var(--text-secondary); }
+.home-empty { display: grid; justify-items: start; gap: 0.75rem; }
 
 .quick-links {
   display: flex;
@@ -72,7 +39,7 @@
   cursor: pointer;
   font-size: 0.813rem;
   font-weight: 500;
-  color: var(--accent);
+  color: var(--accent-text);
   transition: all var(--transition-fast);
   text-align: left;
   font-family: inherit;
@@ -113,52 +80,11 @@
 
 .notif-msg {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   margin-top: 2px;
 }
 
-.see-all-btn {
-  margin-top: 0.75rem;
-  background: none;
-  border: none;
-  color: var(--accent);
-  font-size: 0.813rem;
-  font-weight: 500;
-  cursor: pointer;
-  padding: 0;
-  font-family: inherit;
-}
-
-.see-all-btn:hover {
-  text-decoration: underline;
-}
-
-.reminder-list {
-  list-style: none;
-  padding: 0;
-  margin: 0.75rem 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.reminder-list li {
-  padding: 0.625rem 0.75rem;
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  font-size: 0.813rem;
-  color: var(--text-secondary);
-}
-
-.home-muted {
-  color: var(--text-muted);
-  font-size: 0.813rem;
-}
-
-@media (max-width: 768px) {
-  .home-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 900px) {
+  .home-layout { grid-template-columns: minmax(0, 1fr); }
 }

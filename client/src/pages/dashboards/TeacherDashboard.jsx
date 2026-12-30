@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -34,6 +34,8 @@ import Button from '../../components/ui/Button'
 import ApprovalsPanel from './ApprovalsPanel'
 import AnnouncementsPanel from './AnnouncementsPanel'
 import StudentReviewDialog from './StudentReviewDialog'
+import Bars from '../../components/ui/Bars'
+import Skeleton from '../../components/ui/Skeleton'
 import { SharedTerms } from './TopicCheck'
 import PhaseTrack from '../../components/ui/PhaseTrack'
 import StatusChip from '../../components/ui/StatusChip'
@@ -42,8 +44,9 @@ import { useAuth } from '../../context/AuthContext'
 import { studentAPI, projectAPI, analyticsAPI, reportAPI, categoryAPI } from '../../services/api'
 import { useDebounce } from '../../utils/useDebounce'
 import toast from 'react-hot-toast'
-import { ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, LineChart, Line, Legend } from 'recharts'
 import { formatDateIST } from '../../utils/date'
+
+const TrendLine = lazy(() => import('../../components/ui/TrendLine'))
 
 const TeacherDashboard = () => {
   const navigate = useNavigate()
@@ -415,13 +418,15 @@ const TeacherDashboard = () => {
     setSelectedStudent(registeredStudents.find(s => s.id === item.studentId) || { id: item.studentId, name: item.student, branch: item.branch })
   }
 
+  // Some sections are only rendered visible once active, so scroll after React has updated
+  const [scrollRequest, setScrollRequest] = useState(null)
   const handleSectionChange = (section) => {
     setActiveSection(section)
-    const element = document.getElementById(section)
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
+    setScrollRequest({ section })
   }
+  useEffect(() => {
+    if (scrollRequest) document.getElementById(scrollRequest.section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [scrollRequest])
 
   const handleLogout = async () => {
     localStorage.removeItem('selectedBranch')
@@ -477,8 +482,8 @@ const TeacherDashboard = () => {
         <main className="dashboard-main">
           <header className="dashboard-header">
             <div>
-              <p className="headline">{user?.role === 'admin' ? 'Admin Control Center' : 'Teacher Control Center'}</p>
-              <h1>Projects · {selectedBranch} Branch</h1>
+              <h1>{selectedBranch} projects</h1>
+              <p>{user?.role === 'admin' ? 'Admin view of the branch' : 'Students, reviews and deadlines in one place'}</p>
             </div>
           </header>
 
@@ -537,8 +542,8 @@ const TeacherDashboard = () => {
           <section className="student-table-card" id="students">
             <div className="section-header">
               <div>
-                <h2>Student List</h2>
-                <p>Roll wise tracker for the {selectedBranch} branch</p>
+                <h2>Students</h2>
+                <p>Everyone registered in {selectedBranch}, with their latest project</p>
               </div>
             </div>
             <div className="table-wrapper">
@@ -592,7 +597,7 @@ const TeacherDashboard = () => {
           {/* FR15: Overdue Alerts */}
           {overduePhases.length > 0 && (
             <section className="overdue-alert-card" style={{ background: 'var(--error-subtle, #fef2f2)', border: '1px solid var(--error, #ef4444)', borderRadius: '12px', padding: '16px 20px', marginBottom: '16px' }}>
-              <h3 style={{ color: 'var(--error, #ef4444)', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 12px' }}>
+              <h3 style={{ color: 'var(--error-ink)', display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 12px' }}>
                 <AlertTriangle size={18} /> Overdue Phase Alerts ({overduePhases.length})
               </h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -602,7 +607,7 @@ const TeacherDashboard = () => {
                       <strong style={{ fontSize: '0.875rem' }}>{o.studentName}</strong>
                       <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginLeft: '8px' }}>{o.projectTitle} — {o.phaseName}</span>
                     </div>
-                    <small style={{ color: 'var(--error, #ef4444)' }}>Due: {formatDateIST(o.deadline)}</small>
+                    <small style={{ color: 'var(--error-ink)' }}>Due: {formatDateIST(o.deadline)}</small>
                   </div>
                 ))}
               </div>
@@ -753,38 +758,9 @@ const TeacherDashboard = () => {
                   </>
                 )}
 
-                {/* Analytics Charts */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px', marginTop: '24px' }}>
-                  {statusDistribution.length > 0 && (
-                    <div style={{ padding: '16px', background: 'var(--bg-secondary)', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
-                      <h4 style={{ marginBottom: '12px', fontSize: '0.9375rem' }}>Project Status Breakdown</h4>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <PieChart>
-                          <Pie data={statusDistribution} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value" label={({ name, value }) => `${name}: ${value}`}>
-                            {statusDistribution.map((_, idx) => (
-                              <Cell key={idx} fill={['#4F46E5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][idx % 5]} />
-                            ))}
-                          </Pie>
-                          <Tooltip />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
-
-                  {monthlyTrend.length > 0 && (
-                    <div style={{ padding: '16px', background: 'var(--bg-secondary)', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
-                      <h4 style={{ marginBottom: '12px', fontSize: '0.9375rem' }}>Monthly Project Submissions</h4>
-                      <ResponsiveContainer width="100%" height={220}>
-                        <LineChart data={monthlyTrend}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-                          <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                          <YAxis allowDecimals={false} />
-                          <Tooltip />
-                          <Line type="monotone" dataKey="projects" stroke="#4F46E5" strokeWidth={2} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
+                <div className="chart-row">
+                  {statusDistribution.length > 0 && <Bars title="Projects by status" items={statusDistribution} byStatus />}
+                  {monthlyTrend.length > 0 && <Suspense fallback={<Skeleton rows={1} height={220} />}><TrendLine data={monthlyTrend} /></Suspense>}
                 </div>
               </div>
             ) : loadingReport ? (
@@ -801,14 +777,14 @@ const TeacherDashboard = () => {
                 <p>Projects submitted by students</p>
               </div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <select value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setProjectPage(1) }} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)', fontSize: '0.8125rem' }}>
+                <select aria-label="Category" value={categoryFilter} onChange={e => { setCategoryFilter(e.target.value); setProjectPage(1) }} style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-primary)', background: 'var(--bg-secondary)', fontSize: '0.8125rem' }}>
                   <option value="">All Categories</option>
                   {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
             </div>
             {loadingProjects ? (
-              <div className="loading-message">Loading projects...</div>
+              <Skeleton rows={2} height={160} />
             ) : uploadedProjects.length === 0 ? (
               <div className="empty-state">
                 <UploadCloud size={48} />
@@ -854,6 +830,7 @@ const TeacherDashboard = () => {
                               value={project.status}
                               onChange={(e) => handleStatusUpdate(project.id, e.target.value)}
                               className="status-select"
+                              aria-label={`Status of ${project.title}`}
                             >
                               <option value="pending">Pending</option>
                               <option value="under_review">Under Review</option>
@@ -864,10 +841,10 @@ const TeacherDashboard = () => {
                               <Button variant="ghost" size="sm" onClick={() => handleViewProjectDocs(project.id)}>
                                 <Eye size={14} /> {expandedProjectDocs === project.id ? 'Hide Docs' : 'Phase Docs'}
                               </Button>
-                              <Button variant="ghost" size="sm" onClick={() => { setDeadlineProject(project.id); setDeadlineForms({}); setActiveSection('deadlines') }}>
+                              <Button variant="ghost" size="sm" onClick={() => { setDeadlineProject(project.id); setDeadlineForms({}); handleSectionChange('deadlines') }}>
                                 <Calendar size={14} /> Deadlines
                               </Button>
-                              <Button variant="ghost" size="sm" onClick={() => { setMentorUploadProject(project.id); setMentorUploadPhase(''); setMentorUploadFiles([]) }}>
+                              <Button variant="ghost" size="sm" onClick={() => { setMentorUploadProject(project.id); setMentorUploadPhase(''); setMentorUploadFiles([]); if (expandedProjectDocs !== project.id) handleViewProjectDocs(project.id) }}>
                                 <Upload size={14} /> Upload Docs
                               </Button>
                             </div>
@@ -889,7 +866,7 @@ const TeacherDashboard = () => {
                                     <div key={phase.id} style={{ padding: '8px', background: 'var(--bg-primary)', borderRadius: '6px', border: '1px solid var(--border-subtle)' }}>
                                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                                         <strong style={{ fontSize: '0.8125rem' }}>Phase {phase.phaseNumber}: {phase.phaseName}</strong>
-                                        <span style={{ fontSize: '0.75rem', color: phase.completed ? 'var(--success)' : 'var(--text-muted)' }}>
+                                        <span style={{ fontSize: '0.75rem', color: phase.completed ? 'var(--success-ink)' : 'var(--text-muted)' }}>
                                           {phase.completed ? '✓ Complete' : 'Pending'}
                                         </span>
                                       </div>
@@ -900,11 +877,11 @@ const TeacherDashboard = () => {
                                             <div key={f.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem', padding: '4px 8px', background: 'var(--bg-secondary)', borderRadius: '4px' }}>
                                               <FileText size={14} />
                                               <span style={{ flex: 1 }}>{f.originalName}</span>
-                                              <button type="button" onClick={() => setPreviewFile(f)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent)' }} title="Preview">
+                                              <button type="button" onClick={() => setPreviewFile(f)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--accent-text)' }} title="Preview">
                                                 <Eye size={14} />
                                               </button>
                                               {f.uploadedBy && f.uploadedBy !== project.studentId && (
-                                                <span style={{ fontSize: '0.7rem', color: 'var(--accent)', fontStyle: 'italic' }}>mentor</span>
+                                                <span style={{ fontSize: '0.7rem', color: 'var(--accent-text)', fontStyle: 'italic' }}>mentor</span>
                                               )}
                                             </div>
                                           ))}
@@ -925,12 +902,12 @@ const TeacherDashboard = () => {
                           <div style={{ marginTop: '12px', padding: '12px', background: 'var(--bg-secondary)', borderRadius: '8px', border: '1px solid var(--accent)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                               <h4 style={{ fontSize: '0.875rem', margin: 0 }}>Upload Documents for Student Reference</h4>
-                              <button type="button" onClick={() => setMentorUploadProject(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
+                              <button type="button" aria-label="Close upload form" onClick={() => setMentorUploadProject(null)} style={{ background: 'none', border: 'none', cursor: 'pointer' }}><X size={16} /></button>
                             </div>
                             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
                               <div style={{ flex: 1, minWidth: '150px' }}>
                                 <label style={{ fontSize: '0.75rem', display: 'block', marginBottom: '4px' }}>Select Phase</label>
-                                <select value={mentorUploadPhase} onChange={e => setMentorUploadPhase(e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '6px', border: '1px solid var(--border-primary)', fontSize: '0.8125rem' }}>
+                                <select aria-label="Phase" value={mentorUploadPhase} onChange={e => setMentorUploadPhase(e.target.value)} style={{ width: '100%', padding: '6px', borderRadius: '6px', border: '1px solid var(--border-primary)', fontSize: '0.8125rem' }}>
                                   <option value="">Choose phase</option>
                                   {projectPhaseData && projectPhaseData.phases ? projectPhaseData.phases.map(ph => (
                                     <option key={ph.id} value={ph.id}>Phase {ph.phaseNumber}: {ph.phaseName}</option>
@@ -983,6 +960,7 @@ const TeacherDashboard = () => {
             <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
               <input
                 type="text"
+                aria-label="New category name"
                 placeholder="New category name..."
                 value={newCategoryName}
                 onChange={e => setNewCategoryName(e.target.value)}
@@ -1015,7 +993,7 @@ const TeacherDashboard = () => {
               <div className="section-header">
                 <div>
                   <h2>Review Queue</h2>
-                  <p>New uploads, pending documents, and approvals</p>
+                  <p>Projects waiting for a decision, with earlier work they resemble</p>
                 </div>
               </div>
               {reviewQueue.length === 0 ? (
@@ -1032,10 +1010,6 @@ const TeacherDashboard = () => {
                         <div className="review-card-body">
                           <div className="review-top">
                             <span className="review-category">{item.category}</span>
-                            <span className={`priority-chip priority-${item.priority.toLowerCase()}`}>
-                              {item.priority === 'High' && <AlertTriangle size={14} />}
-                              {item.priority}
-                            </span>
                           </div>
                           <div className="review-info">
                             <strong>{item.student}</strong>

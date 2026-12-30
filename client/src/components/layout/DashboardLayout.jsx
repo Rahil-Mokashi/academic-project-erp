@@ -58,6 +58,13 @@ const DashboardLayout = ({ onLogout, children }) => {
     { id: 'help', label: 'Help', icon: HelpCircle, path: '/help' }
   ]
 
+  const markAllRead = async () => {
+    try {
+      await notificationAPI.markAllAsRead()
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })))
+    } catch { /* they stay unread; the next try will do */ }
+  }
+
   const handleNav = (link) => {
     if (link.action) {
       link.action()
@@ -89,7 +96,7 @@ const DashboardLayout = ({ onLogout, children }) => {
           </div>
         </div>
         <div className="global-nav-right">
-          <nav className="nav-links">
+          <nav className="nav-links" aria-label="Main">
             {navLinks.map(link => {
               const Icon = link.icon
               const isActive = link.path ? location.pathname.startsWith(link.path) : false
@@ -98,13 +105,17 @@ const DashboardLayout = ({ onLogout, children }) => {
                   key={link.id}
                   type="button"
                   className={`nav-pill ${isActive ? 'active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-expanded={link.action ? showNotifications : undefined}
                   onClick={() => handleNav(link)}
                 >
-                  <Icon size={15} />
+                  <span className="nav-pill-icon">
+                    <Icon size={17} aria-hidden="true" />
+                    {link.id === 'notifications' && unreadCount > 0 && (
+                      <span className="notif-badge">{unreadCount}<span className="sr-only"> unread</span></span>
+                    )}
+                  </span>
                   <span className="nav-pill-label">{link.label}</span>
-                  {link.id === 'notifications' && unreadCount > 0 && (
-                    <span className="notif-badge">{unreadCount}</span>
-                  )}
                 </button>
               )
             })}
@@ -126,7 +137,8 @@ const DashboardLayout = ({ onLogout, children }) => {
             <div className="notifications-dropdown">
               <div className="notifications-header">
                 <h4>Notifications</h4>
-                <button type="button" className="btn-icon" onClick={() => setShowNotifications(false)}>
+                {unreadCount > 0 && <button type="button" className="mark-read" onClick={markAllRead}>Mark all as read</button>}
+                <button type="button" className="btn-icon" onClick={() => setShowNotifications(false)} aria-label="Close notifications">
                   <X size={14} />
                 </button>
               </div>

@@ -33,8 +33,10 @@ import DashboardLayout from '../../components/layout/DashboardLayout'
 import AppSidebar from '../../components/layout/AppSidebar'
 import Button from '../../components/ui/Button'
 import DocPreview from '../../components/ui/DocPreview'
+import Bars from '../../components/ui/Bars'
 import Dialog from '../../components/ui/Dialog'
 import PhaseTrack from '../../components/ui/PhaseTrack'
+import Skeleton from '../../components/ui/Skeleton'
 import StatusChip from '../../components/ui/StatusChip'
 import ReviewCard from '../../components/ui/ReviewCard'
 import TopicCheck from './TopicCheck'
@@ -45,7 +47,6 @@ import { useDebounce } from '../../utils/useDebounce'
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd'
 import toast from 'react-hot-toast'
 import { formatDateIST } from '../../utils/date'
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 
 
@@ -622,21 +623,22 @@ const StudentDashboard = () => {
 
         <main className="dashboard-main">
           <div className="page-heading">
-            <h1>Student Command Center</h1>
-            <p>Track submissions, progress, analytics, and profile from one place.</p>
+            <h1>My work</h1>
+            <p>Projects, reviews and everything around them.</p>
           </div>
 
           {activeSection === 'tasks' && (
             <section className="card task-board" id="tasks">
               <div className="section-header">
                 <div>
-                  <h3>Kanban Board</h3>
-                  <p>{kanbanProject ? `${(kanbanProject.phases || []).filter(p => p.completed).length} / ${(kanbanProject.phases || []).length} phases done` : 'No projects yet'}</p>
+                  <h3>{kanbanProject ? kanbanProject.title : 'Task board'}</h3>
+                  <p>{kanbanProject ? 'Drag a phase, or focus it, press Space and use the arrow keys.' : 'Your project phases will appear here.'}</p>
                 </div>
                 {myProjects.length > 1 && (
                   <select
                     className="form-input"
-                    style={{ width: 'auto', minWidth: '200px' }}
+                    aria-label="Project on the board"
+                    style={{ width: 'auto', maxWidth: '100%' }}
                     value={selectedKanbanProject || ''}
                     onChange={(e) => setSelectedKanbanProject(Number(e.target.value))}
                   >
@@ -646,6 +648,7 @@ const StudentDashboard = () => {
                   </select>
                 )}
               </div>
+              {kanbanProject && <PhaseTrack phases={kanbanProject.phases || []} size="lg" />}
               {kanbanProject ? (() => {
                 const phases = kanbanProject.phases || []
                 const todo = phases.filter(p => !p.completed && !p.description)
@@ -682,15 +685,12 @@ const StudentDashboard = () => {
                                         className={`kanban-card${col.id === 'done' ? ' kanban-card--done' : ''}${dragSnapshot.isDragging ? ' kanban-card--dragging' : ''}`}
                                         ref={dragProvided.innerRef}
                                         {...dragProvided.draggableProps}
-                                        {...dragProvided.dragHandleProps}
                                       >
-                                        <div className="kanban-card-top">
+                                        <div className="kanban-card-top" {...dragProvided.dragHandleProps}>
                                           <span className="kanban-card-title">{phase.phaseName}</span>
-                                          <span className={`priority ${col.id === 'done' ? 'low' : col.id === 'inProgress' ? 'medium' : 'high'}`}>
-                                            {col.id === 'done' ? 'Done' : col.id === 'inProgress' ? 'Working' : 'Pending'}
-                                          </span>
+                                          <span className="kanban-phase-number">Phase {phase.phaseNumber}</span>
                                         </div>
-                                        <p className="kanban-card-desc">{phase.description || 'No description'}</p>
+                                        <p className="kanban-card-desc">{phase.description}</p>
                                         {col.id === 'done' && phase.completedAt && (
                                           <small className="kanban-card-date">{formatDateIST(phase.completedAt)}</small>
                                         )}
@@ -912,14 +912,7 @@ const StudentDashboard = () => {
 
               {/* Loading skeleton */}
               {projectsLoading && myProjects.length === 0 && (
-                <div className="my-projects-section">
-                  {[1, 2].map(i => (
-                    <div key={i} className="project-item" style={{ animation: 'pulse 1.5s infinite', backgroundColor: 'var(--bg-secondary)' }}>
-                      <div style={{ height: '24px', backgroundColor: 'var(--border-subtle)', borderRadius: '4px', width: '40%', marginBottom: '12px' }} />
-                      <div style={{ height: '16px', backgroundColor: 'var(--border-subtle)', borderRadius: '4px', width: '80%' }} />
-                    </div>
-                  ))}
-                </div>
+                <Skeleton rows={2} height={84} />
               )}
 
               {/* Collapsible project cards */}
@@ -970,7 +963,7 @@ const StudentDashboard = () => {
                                 <small>Uploaded: {formatDateIST(project.createdAt)}</small>
                                 <small>ID: {project.uniqueProjectId}</small>
                                 {project.sponsoredBy && (
-                                  <small style={{ color: '#ffb300', fontWeight: 600 }}>Sponsored by: {project.sponsoredBy}</small>
+                                  <small style={{ color: 'var(--warning-ink)', fontWeight: 600 }}>Sponsored by: {project.sponsoredBy}</small>
                                 )}
                               </div>
 
@@ -1043,7 +1036,7 @@ const StudentDashboard = () => {
                                 </p>
                               )}
                               {project.mentorStatus === 'accepted' && (
-                                <p style={{ fontSize: '0.8125rem', color: 'var(--success, #10b981)', marginBottom: '12px' }}>
+                                <p style={{ fontSize: '0.8125rem', color: 'var(--success-ink)', marginBottom: '12px' }}>
                                   <CheckCircle size={14} style={{ verticalAlign: 'middle', marginRight: '4px' }} /> Mentor assigned
                                 </p>
                               )}
@@ -1114,7 +1107,7 @@ const StudentDashboard = () => {
                                               <small className="phase-date">Completed: {formatDateIST(phase.completedAt)}</small>
                                             )}
                                             {phase.deadline && !phase.completed && (
-                                              <small style={{ color: new Date(phase.deadline) < new Date() ? 'var(--error, #ef4444)' : 'var(--text-muted)', fontWeight: new Date(phase.deadline) < new Date() ? 600 : 400 }}>
+                                              <small style={{ color: new Date(phase.deadline) < new Date() ? 'var(--error-ink)' : 'var(--text-muted)', fontWeight: new Date(phase.deadline) < new Date() ? 600 : 400 }}>
                                                 {new Date(phase.deadline) < new Date() ? (
                                                   <><AlertTriangle size={12} style={{ verticalAlign: 'middle', marginRight: '2px' }} /> Overdue</>
                                                 ) : (
@@ -1270,16 +1263,8 @@ const StudentDashboard = () => {
                     <p>Overall project completion based on phases</p>
                   </div>
                 </div>
-                <div className="slider-container">
-                  <div className="slider-labels">
-                    <span>0%</span>
-                    <strong>{completion}%</strong>
-                    <span>100%</span>
-                  </div>
-                  <div style={{ background: '#e0e0e0', borderRadius: 8, height: 16, overflow: 'hidden' }}>
-                    <div style={{ width: `${completion}%`, background: 'var(--primary, #4F46E5)', height: '100%', borderRadius: 8, transition: 'width 0.3s' }} />
-                  </div>
-                </div>
+                <PhaseTrack phases={myProjects[0]?.phases || []} size="lg" />
+                <p style={{ marginTop: '0.75rem' }}>{completion}% of the phases of {myProjects[0]?.title || 'your first project'} are complete.</p>
               </div>
 
               <div className="card timeline-card">
@@ -1342,7 +1327,7 @@ const StudentDashboard = () => {
               </div>
 
               {analyticsLoading ? (
-                <p style={{ color: 'var(--text-muted)', padding: '20px 0' }}>Loading analytics…</p>
+                <Skeleton rows={3} />
               ) : (
                 <>
                   {/* Summary tiles */}
@@ -1384,49 +1369,9 @@ const StudentDashboard = () => {
                     </div>
                   </div>
 
-                  {/* Charts row */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px', marginTop: '24px' }}>
-                    {/* Status distribution pie chart */}
-                    {analyticsData?.statusDistribution?.length > 0 && (
-                      <div style={{ padding: '16px', background: 'var(--bg-secondary)', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
-                        <h4 style={{ marginBottom: '12px', fontSize: '0.9375rem' }}>Project Status Distribution</h4>
-                        <ResponsiveContainer width="100%" height={220}>
-                          <PieChart>
-                            <Pie
-                              data={analyticsData.statusDistribution}
-                              cx="50%"
-                              cy="50%"
-                              innerRadius={50}
-                              outerRadius={80}
-                              paddingAngle={4}
-                              dataKey="value"
-                              label={({ name, value }) => `${name}: ${value}`}
-                            >
-                              {analyticsData.statusDistribution.map((_, idx) => (
-                                <Cell key={idx} fill={['#4F46E5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'][idx % 5]} />
-                              ))}
-                            </Pie>
-                            <Tooltip />
-                          </PieChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
-
-                    {/* Domain distribution bar chart */}
-                    {analyticsData?.domainDistribution?.length > 0 && (
-                      <div style={{ padding: '16px', background: 'var(--bg-secondary)', borderRadius: '12px', border: '1px solid var(--border-subtle)' }}>
-                        <h4 style={{ marginBottom: '12px', fontSize: '0.9375rem' }}>Domain Distribution</h4>
-                        <ResponsiveContainer width="100%" height={220}>
-                          <BarChart data={analyticsData.domainDistribution} layout="vertical" margin={{ left: 60 }}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-                            <XAxis type="number" allowDecimals={false} />
-                            <YAxis type="category" dataKey="name" tick={{ fontSize: 12 }} width={80} />
-                            <Tooltip />
-                            <Bar dataKey="value" fill="#4F46E5" radius={[0, 4, 4, 0]} />
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </div>
-                    )}
+                  <div className="chart-row">
+                    {analyticsData?.statusDistribution?.length > 0 && <Bars title="Projects by status" items={analyticsData.statusDistribution} byStatus />}
+                    {analyticsData?.domainDistribution?.length > 0 && <Bars title="Projects by domain" items={analyticsData.domainDistribution} />}
                   </div>
                 </>
               )}

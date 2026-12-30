@@ -1,39 +1,40 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowRight, Moon, Sun, BarChart2, Users, FolderOpen, Shield, Zap, GitBranch } from 'lucide-react'
+import { ArrowRight, Moon, Sun } from 'lucide-react'
 import { useTheme } from '../../context/ThemeContext'
+import Button from '../../components/ui/Button'
+import PhaseTrack from '../../components/ui/PhaseTrack'
+import ReviewCard from '../../components/ui/ReviewCard'
+import SkillEvidence from '../../components/ui/SkillEvidence'
 import './LandingPage.css'
 
-const features = [
+// A made-up project, drawn with the same components the app uses.
+const PHASES = ['Idea & Proposal', 'Research Paper', 'Building Prototype', 'Completing Prototype', 'Completing Model', 'Final Submission']
+  .map((phaseName, i) => ({ phaseNumber: i + 1, phaseName, completed: i < 4 }))
+const REVIEW = {
+  reviewerName: 'Dr. Demo Guide A',
+  reviewerRole: 'teacher',
+  rating: 4,
+  createdAt: '2026-11-18',
+  comment: 'Report accuracy for each lighting condition, not one overall figure.',
+  rubricScores: { technical: 8, innovation: 7, documentation: 8 },
+}
+const SKILLS = [
   {
-    icon: FolderOpen,
-    title: 'Project Repository',
-    desc: 'Students upload, track, and manage academic projects with phase-wise milestones.'
+    name: 'Computer Vision',
+    state: 'reviewed',
+    evidence: [{
+      projectId: 1, title: 'Smart Attendance System', completedPhases: 4, totalPhases: 6, teamSize: 3,
+      reviews: [{ reviewerRole: 'teacher', averageScore: 7.7, criteria: 3, date: '2026-11-18' }],
+    }],
   },
-  {
-    icon: Users,
-    title: 'Role-based Dashboards',
-    desc: 'Dedicated interfaces for students, teachers, and industry experts.'
-  },
-  {
-    icon: BarChart2,
-    title: 'Analytics & Insights',
-    desc: 'Skill radar, department stats, and leaderboards to track performance.'
-  },
-  {
-    icon: Shield,
-    title: 'Secure & Reliable',
-    desc: 'JWT authentication, encrypted passwords, and cloud file storage.'
-  },
-  {
-    icon: GitBranch,
-    title: 'Branch-wise Tracking',
-    desc: 'Teachers monitor student progress across departments in real time.'
-  },
-  {
-    icon: Zap,
-    title: 'Real-time Feedback',
-    desc: 'Rubric-based evaluations and discussion threads on every project.'
-  }
+  { name: 'Python', state: 'built', evidence: [] },
+  { name: 'React', state: 'claimed', evidence: [] },
+]
+
+const roles = [
+  ['Students', 'Run a project through six phases with your team, see whether a topic was done here before, and share a Skill Passport with recruiters.'],
+  ['Teachers', 'Follow every project in your branch, score it on a rubric, set deadlines and post announcements.'],
+  ['Industry experts', 'Read public projects from all branches and say what would make them useful in practice.'],
 ]
 
 const LandingPage = () => {
@@ -45,64 +46,52 @@ const LandingPage = () => {
       <header className="landing-nav">
         <span className="landing-logo">APRS</span>
         <div className="landing-nav-actions">
-          <button
-            type="button"
-            className="btn btn-icon theme-toggle-nav"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-          >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          <button type="button" className="btn-icon" onClick={toggleTheme} aria-label={isDark ? 'Use light theme' : 'Use dark theme'}>
+            {isDark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          <button className="btn btn-ghost" onClick={() => navigate('/login')}>
-            Log in
-          </button>
-          <button className="btn btn-primary" onClick={() => navigate('/role-selection?action=signup')}>
-            Get Started
-            <ArrowRight size={15} />
-          </button>
+          <Button variant="ghost" onClick={() => navigate('/login')}>Log in</Button>
         </div>
       </header>
 
-      <section className="landing-hero">
-        <div className="hero-badge">Academic Project Repository System</div>
-        <h1 className="hero-title">
-          Manage academic projects<br />
-          <span className="hero-accent">with clarity.</span>
-        </h1>
-        <p className="hero-subtitle">
-          A centralized platform for RSCOE to track student projects, evaluate progress,
-          and bridge the gap between academic work and industry standards.
-        </p>
-        <div className="hero-actions">
-          <button className="btn btn-primary btn-lg" onClick={() => navigate('/role-selection?action=signup')}>
-            Get Started
-            <ArrowRight size={16} />
-          </button>
-          <button className="btn btn-secondary btn-lg" onClick={() => navigate('/login')}>
-            Log in
-          </button>
-        </div>
-      </section>
+      <main>
+        <section className="landing-hero">
+          <h1>Student projects, with the evidence attached</h1>
+          <p>APRS is where RSCOE students build projects phase by phase, teachers and industry experts review them, and each skill links back to the work that shows it.</p>
+          <div className="hero-actions">
+            <Button size="lg" onClick={() => navigate('/role-selection?action=signup')}>Create an account <ArrowRight size={18} /></Button>
+            <Button size="lg" variant="secondary" onClick={() => navigate('/login')}>Log in</Button>
+          </div>
+        </section>
 
-      <section className="landing-features">
-        <div className="features-grid">
-          {features.map(f => {
-            const Icon = f.icon
-            return (
-              <div key={f.title} className="feature-card card">
-                <div className="feature-icon">
-                  <Icon size={20} />
-                </div>
-                <h3>{f.title}</h3>
-                <p>{f.desc}</p>
-              </div>
-            )
-          })}
-        </div>
-      </section>
+        <section className="trail" aria-label="How a skill gets its evidence">
+          <div className="trail-step">
+            <h2>Finish phases</h2>
+            <div className="trail-panel">
+              <h3>Smart Attendance System</h3>
+              <PhaseTrack phases={PHASES} size="lg" />
+              <ol className="phase-dates">
+                {PHASES.slice(0, 5).map(p => <li key={p.phaseNumber} className={p.completed ? 'is-done' : ''}><span>{p.phaseName}</span><small>{p.completed ? 'Complete' : 'Next'}</small></li>)}
+              </ol>
+            </div>
+          </div>
+          <div className="trail-step">
+            <h2>Get reviewed</h2>
+            <ReviewCard review={REVIEW} projectTitle="Smart Attendance System" />
+          </div>
+          <div className="trail-step">
+            <h2>Show the proof</h2>
+            <div className="trail-panel"><SkillEvidence skills={SKILLS} /></div>
+          </div>
+          <p className="trail-note">Example with fictional people and scores.</p>
+        </section>
+
+        <section className="landing-roles">
+          {roles.map(([name, text]) => <div key={name}><h2>{name}</h2><p>{text}</p></div>)}
+        </section>
+      </main>
 
       <footer className="landing-footer">
-        <p>Rajarshi Shahu College of Engineering, Pune</p>
+        <p>Built by a student team at Rajarshi Shahu College of Engineering, Pune</p>
       </footer>
     </div>
   )

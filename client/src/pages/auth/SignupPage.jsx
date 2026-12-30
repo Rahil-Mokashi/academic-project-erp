@@ -151,15 +151,15 @@ const SignupPage = () => {
               </div>
               <div className="form-row">
                 <div className="form-group">
-                  <label className="form-label"><Building2 size={15} /> Branch</label>
-                  <select name="branch" className="form-input" onChange={handleChange} required>
+                  <label htmlFor="branch" className="form-label"><Building2 size={15} /> Branch</label>
+                  <select id="branch" name="branch" className="form-input" onChange={handleChange} required>
                     <option value="">Select Branch</option>
                     {branches.map(b => <option key={b} value={b}>{b}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label"><Calendar size={15} /> Year</label>
-                  <select name="year" className="form-input" onChange={handleChange} required>
+                  <label htmlFor="year" className="form-label"><Calendar size={15} /> Year</label>
+                  <select id="year" name="year" className="form-input" onChange={handleChange} required>
                     <option value="">Select Year</option>
                     {years.map(y => <option key={y} value={y}>{y}</option>)}
                   </select>
@@ -170,8 +170,8 @@ const SignupPage = () => {
 
           {role === 'teacher' && (
             <div className="form-group">
-              <label className="form-label"><Building2 size={15} /> Department</label>
-              <select name="branch" className="form-input" onChange={handleChange} required>
+              <label htmlFor="branch" className="form-label"><Building2 size={15} /> Department</label>
+              <select id="branch" name="branch" className="form-input" onChange={handleChange} required>
                 <option value="">Select Department</option>
                 {branches.map(b => <option key={b} value={b}>{b}</option>)}
               </select>
@@ -179,10 +179,11 @@ const SignupPage = () => {
           )}
 
           <div className="form-group">
-            <label className="form-label"><Lock size={15} /> Password</label>
+            <label htmlFor="password" className="form-label"><Lock size={15} /> Password</label>
             <div className="password-wrapper">
               <input
                 type={showPassword ? 'text' : 'password'}
+                id="password"
                 name="password"
                 className="form-input"
                 placeholder="Minimum 8 characters"
@@ -190,17 +191,18 @@ const SignupPage = () => {
                 onChange={handleChange}
                 required
               />
-              <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)}>
+              <button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
           </div>
 
           <div className="form-group">
-            <label className="form-label"><Lock size={15} /> Confirm Password</label>
+            <label htmlFor="confirmPassword" className="form-label"><Lock size={15} /> Confirm Password</label>
             <div className="password-wrapper">
               <input
                 type={showConfirmPassword ? 'text' : 'password'}
+                id="confirmPassword"
                 name="confirmPassword"
                 className="form-input"
                 placeholder="Re-enter your password"
@@ -208,7 +210,7 @@ const SignupPage = () => {
                 onChange={handleChange}
                 required
               />
-              <button type="button" className="password-toggle" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+              <button type="button" className="password-toggle" aria-label={showConfirmPassword ? 'Hide password' : 'Show password'} onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                 {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>

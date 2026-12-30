@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Sidebar, Menu, MenuItem, sidebarClasses } from 'react-pro-sidebar'
 import { LogOut, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { useMediaQuery } from '../../utils/useMediaQuery'
 import './AppSidebar.css'
 
 /**
@@ -14,8 +15,32 @@ import './AppSidebar.css'
  *   role           — role label shown in header and footer
  *   onLogout       — called when the user clicks Logout
  */
+/** Below 1100px the sidebar becomes a row of tabs, so the content gets the full width. */
+const SectionTabs = ({ items, activeSection, onSectionChange }) => {
+    const activeRef = useRef(null)
+    useEffect(() => {
+        activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    }, [activeSection])
+    return (
+        <nav className="section-tabs" aria-label="Sections">
+            {items.filter((item) => !item.separator).map((item) => {
+                const Icon = item.icon
+                const active = activeSection === item.id
+                return (
+                    <button key={item.id} type="button" ref={active ? activeRef : null} aria-current={active ? 'true' : undefined} onClick={() => onSectionChange(item.id)}>
+                        <Icon size={17} aria-hidden="true" />
+                        {item.label}
+                        {item.badge > 0 && <span className="sidebar-badge">{item.badge}</span>}
+                    </button>
+                )
+            })}
+        </nav>
+    )
+}
+
 const AppSidebar = ({ items = [], activeSection, onSectionChange, username, role, onLogout }) => {
     const [collapsed, setCollapsed] = useState(false)
+    const narrow = useMediaQuery('(max-width: 1100px)')
 
     const initials = (name = '') =>
         (name || '')
@@ -24,6 +49,10 @@ const AppSidebar = ({ items = [], activeSection, onSectionChange, username, role
             .join('')
             .toUpperCase()
             .slice(0, 2) || '?'
+
+    if (narrow) {
+        return <SectionTabs items={items} activeSection={activeSection} onSectionChange={onSectionChange} />
+    }
 
     return (
         <Sidebar

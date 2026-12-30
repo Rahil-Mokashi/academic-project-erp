@@ -90,7 +90,7 @@ const PortfolioPage = () => {
                             { label: 'Total Phases', value: stats.totalPhases, icon: User },
                         ].map(s => (
                             <div key={s.label} style={{ padding: '16px', background: 'var(--bg-secondary)', borderRadius: '12px', textAlign: 'center', border: '1px solid var(--border-subtle)' }}>
-                                <s.icon size={20} style={{ color: 'var(--accent)', marginBottom: '4px' }} />
+                                <s.icon size={20} style={{ color: 'var(--accent-text)', marginBottom: '4px' }} />
                                 <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', margin: '0' }}>{s.label}</p>
                                 <strong style={{ fontSize: '1.5rem' }}>{s.value}</strong>
                             </div>
@@ -121,7 +121,7 @@ const PortfolioPage = () => {
                                                     <span>·</span>
                                                     <StatusChip status={project.status} />
                                                     {project.sponsoredBy && (
-                                                        <span style={{ padding: '2px 8px', background: 'rgba(255, 193, 7, 0.15)', color: '#ffb300', border: '1px solid rgba(255, 193, 7, 0.3)', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
+                                                        <span style={{ padding: '2px 8px', background: 'rgba(255, 193, 7, 0.15)', color: 'var(--warning-ink)', border: '1px solid rgba(255, 193, 7, 0.3)', borderRadius: '12px', fontSize: '0.75rem', fontWeight: 600 }}>
                                                             Sponsor: {project.sponsoredBy}
                                                         </span>
                                                     )}

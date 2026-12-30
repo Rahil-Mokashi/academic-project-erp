@@ -75,7 +75,7 @@
 
 .ps-toggle:hover {
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-text);
     border-color: var(--accent);
 }
 
@@ -204,9 +204,34 @@
     display: none !important;
 }
 
-/* ── Responsive: hide sidebar on very small screens ── */
-@media (max-width: 768px) {
-    .ps-footer .ps-user {
-        padding: 0.2rem;
-    }
+/* ── Tabs instead of the sidebar on phones and tablets ── */
+.section-tabs {
+    display: flex;
+    flex: none;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--bg-primary);
+    border-bottom: 1px solid var(--border-primary);
+    /* fade at the edge shows that there is more */
+    mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
 }
+
+.section-tabs button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 40px;
+    padding: 0 0.875rem;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--text-secondary);
+    font-weight: 500;
+}
+
+.section-tabs button:last-child { margin-right: 24px; }
+.section-tabs button[aria-current] { background: var(--accent-solid); color: #fff; }
+.section-tabs button[aria-current] .sidebar-badge { background: #fff; color: #1d4ed8; }
+.section-tabs button:focus-visible { outline-offset: -2px; }

@@ -31,7 +31,7 @@
 .summary-label {
     text-transform: uppercase;
     letter-spacing: 0.15em;
-    font-size: 0.688rem;
+    font-size: 0.75rem;
     color: var(--text-muted);
 }
 
@@ -86,7 +86,7 @@
 
 .status-chip.in_progress {
     background: var(--info-subtle);
-    color: var(--info);
+    color: var(--accent-text);
 }
 
 /* ── Progress Ring ── */
@@ -249,7 +249,11 @@
 }
 
 .kanban-card--done {
-    opacity: 0.75;
+    background: transparent;
+}
+
+.kanban-card-top {
+    cursor: grab;
 }
 
 .kanban-card-top {
@@ -392,7 +396,7 @@
     padding: 0.2rem 0.6rem;
     border-radius: var(--radius-full);
     font-weight: 600;
-    font-size: 0.688rem;
+    font-size: 0.75rem;
 }
 
 .priority.high {
@@ -438,7 +442,7 @@
 
 .doc-status {
     margin-top: auto;
-    font-size: 0.688rem;
+    font-size: 0.75rem;
     font-weight: 600;
     width: fit-content;
     padding: 0.2rem 0.5rem;
@@ -558,7 +562,7 @@
     height: 36px;
     border-radius: 50%;
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -606,7 +610,7 @@
     height: 36px;
     border-radius: var(--radius-md);
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -654,7 +658,7 @@
 }
 
 .skill-icon {
-    color: var(--accent);
+    color: var(--accent-text);
     flex-shrink: 0;
 }
 
@@ -691,7 +695,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
     font-weight: 500;
     font-size: 0.75rem;
@@ -746,7 +750,6 @@
 
 .profile-form input:focus,
 .profile-form textarea:focus {
-    outline: none;
     border-color: var(--accent);
 }
 
@@ -787,7 +790,7 @@
 
 .ghost-btn {
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-text);
 }
 
 .primary-btn {
@@ -841,7 +844,6 @@
 
 .form-input:focus,
 .form-textarea:focus {
-    outline: none;
     border-color: var(--accent);
 }
 
@@ -867,7 +869,7 @@
     gap: 0.5rem;
     padding: 0.625rem 1rem;
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-text);
     border-radius: var(--radius-md);
     cursor: pointer;
     font-weight: 500;
@@ -1128,7 +1130,7 @@
     margin-top: 0.35rem;
     padding: 0.3rem 0.6rem;
     background: var(--accent-subtle);
-    color: var(--accent);
+    color: var(--accent-text);
     border: none;
     border-radius: var(--radius-sm);
     font-size: 0.75rem;
@@ -1155,7 +1157,6 @@
 }
 
 .phase-description-input:focus {
-    outline: none;
     border-color: var(--accent);
 }
 
@@ -1215,30 +1216,6 @@
         flex-direction: column;
     }
 
-    .sidebar {
-        width: 100%;
-        position: static;
-        height: auto;
-        border-right: none;
-        border-bottom: 1px solid var(--border-primary);
-        flex-direction: row;
-        flex-wrap: wrap;
-        padding: 0.75rem;
-        gap: 0.5rem;
-        align-items: center;
-        overflow-y: visible;
-    }
-
-    .sidebar-header {
-        margin-right: auto;
-    }
-
-    .sidebar-nav {
-        flex-direction: row;
-        flex-wrap: wrap;
-        margin-top: 0;
-        gap: 0.25rem;
-    }
 
     .logout-button {
         margin-top: 0;
@@ -1356,7 +1333,6 @@
 }
 
 .project-search-bar .form-input:focus {
-    outline: none;
     box-shadow: none;
 }
 
@@ -1430,10 +1406,10 @@
     padding: 2px 6px;
     border: none;
     border-radius: var(--radius-sm);
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-family: inherit;
     background: var(--bg-secondary);
-    color: var(--accent);
+    color: var(--accent-text);
     cursor: pointer;
     transition: background var(--transition-fast);
 }
@@ -1441,3 +1417,7 @@
 .kanban-file-btn:hover {
     background: var(--bg-tertiary);
 }
+
+.task-board > .phase-track { margin-bottom: 1.25rem; }
+.kanban-phase-number { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
+.phases-section > .phase-track { margin-bottom: 1rem; }

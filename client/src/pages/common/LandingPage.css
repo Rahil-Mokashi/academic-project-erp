@@ -1,172 +1,55 @@
-/* ── Landing Page ── */
-.landing-page {
-  min-height: 100vh;
-  background: var(--bg-root);
-  display: flex;
-  flex-direction: column;
-}
+/* ── Landing page: one project followed from phases to review to passport ── */
+.landing-page { min-height: 100vh; background: var(--bg-root); }
+.landing-page > *, .landing-page main > * { max-width: 1180px; margin-inline: auto; padding-inline: 2rem; }
 
-/* ── Nav ── */
-.landing-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 2rem;
-  height: 56px;
-  border-bottom: 1px solid var(--border-primary);
-}
+.landing-nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.landing-logo { font-weight: 700; font-size: 1.125rem; letter-spacing: 0.05em; }
+.landing-nav-actions { display: flex; align-items: center; gap: 0.5rem; }
 
-.landing-logo {
-  font-weight: 700;
-  font-size: 1rem;
-  color: var(--text-primary);
-  letter-spacing: 0.05em;
-}
+.landing-page main { max-width: none; padding: 0; }
+.landing-hero { padding-block: 4rem 3rem; }
+.landing-hero h1 { max-width: 15ch; font-size: clamp(2.25rem, 5.5vw, 4rem); line-height: 1.05; letter-spacing: -0.035em; text-wrap: balance; }
+.landing-hero p { max-width: 58ch; margin-block: 1.25rem 1.75rem; font-size: 1.125rem; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
-.landing-nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-/* ── Hero ── */
-.landing-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 6rem 2rem 4rem;
-  max-width: 720px;
-  margin: 0 auto;
-}
-
-.hero-badge {
-  display: inline-flex;
-  padding: 0.375rem 1rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-full);
-  margin-bottom: 1.5rem;
-  letter-spacing: 0.02em;
-}
-
-.hero-title {
-  font-size: 3.5rem;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-  color: var(--text-primary);
-  margin-bottom: 1.25rem;
-}
-
-.hero-accent {
-  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.hero-subtitle {
-  font-size: 1.125rem;
-  line-height: 1.7;
-  color: var(--text-secondary);
-  max-width: 540px;
-  margin-bottom: 2rem;
-}
-
-.hero-actions {
-  display: flex;
-  gap: 0.75rem;
-}
-
-/* ── Features ── */
-.landing-features {
-  padding: 2rem 2rem 4rem;
-  max-width: 960px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.features-grid {
+/* The three steps rest on one band cut at the angle of the phase track */
+.landing-page main > .trail {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  grid-template-columns: 1fr 1fr 1.1fr;
+  align-items: start;
+  gap: 1.5rem;
+  max-width: none;
+  padding-block: 2.5rem 1.5rem;
+  padding-inline: max(2rem, calc((100vw - 1180px) / 2 + 2rem));
+  background: linear-gradient(104deg, #1e40af 0 34%, #2351cf 34.1% 66%, #2b5fe3 66.1%);
 }
 
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  padding: 1.25rem;
+.trail-step { display: grid; gap: 0.75rem; min-width: 0; }
+.trail-step h2 { color: #fff; font-size: 1.25rem; }
+.trail-panel { display: grid; gap: 0.75rem; }
+.trail-panel, .trail .review-note { padding: 1.125rem; background: var(--bg-elevated); border-radius: var(--radius-lg); box-shadow: 0 12px 28px -14px rgba(3, 12, 48, 0.55); }
+.trail-panel h3 { font-size: 1rem; }
+.trail-panel .skill-list { border-top: 0; margin-top: -0.75rem; }
+.trail-panel .skill:last-child { border-bottom: 0; }
+.trail .trail-note { grid-column: 1 / -1; color: #fff; font-size: 0.8125rem; }
+
+.landing-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; padding-block: 3rem; }
+.landing-roles h2 { margin-bottom: 0.375rem; font-size: 1.0625rem; }
+.landing-roles p { font-size: 0.9375rem; }
+
+.landing-footer { padding-block: 1.5rem; }
+.landing-footer p { font-size: 0.8125rem; }
+
+@media (max-width: 900px) {
+  .landing-page main > .trail { grid-template-columns: minmax(0, 1fr); background: linear-gradient(170deg, #1e40af 0 33%, #2351cf 33.1% 66%, #2b5fe3 66.1%); }
+  .landing-roles { grid-template-columns: 1fr; gap: 1.25rem; }
 }
 
-.feature-card h3 {
-  font-size: 0.9375rem;
-  color: var(--text-primary);
-}
-
-.feature-card p {
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
-.feature-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background: var(--accent-subtle);
-  color: var(--accent-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ── Footer ── */
-.landing-footer {
-  text-align: center;
-  padding: 2rem;
-  border-top: 1px solid var(--border-primary);
-}
-
-.landing-footer p {
-  font-size: 0.8125rem;
-  color: var(--text-muted);
-}
-
-/* ── Responsive ── */
-@media (max-width: 768px) {
-  .hero-title {
-    font-size: 2.25rem;
-  }
-
-  .hero-subtitle {
-    font-size: 1rem;
-  }
-
-  .features-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .landing-hero {
-    padding: 3rem 1.5rem 2rem;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .hero-actions .btn {
-    width: 100%;
-  }
-}
-
-@media (min-width: 769px) and (max-width: 1024px) {
-  .features-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+@media (max-width: 600px) {
+  .landing-page > *, .landing-page main > * { padding-inline: 1rem; }
+  .landing-page main { padding: 0; }
+  .landing-page main > .trail { padding-inline: 1rem; }
+  .landing-hero { padding-block: 2rem; }
+  .landing-hero p { font-size: 1rem; }
 }
