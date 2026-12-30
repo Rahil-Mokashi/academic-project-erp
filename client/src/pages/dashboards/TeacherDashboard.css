@@ -735,7 +735,7 @@
   border-radius: var(--radius-md);
 }
 
-.approval-row span,
+.approval-row > div:first-child span,
 .approval-row small {
   display: block;
   color: var(--text-secondary);
@@ -747,3 +747,5 @@
   display: flex;
   gap: 0.5rem;
 }
+
+.dashboard-main:focus-visible { outline-offset: -2px; }

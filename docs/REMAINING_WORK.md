@@ -1,6 +1,8 @@
 # APRS — Remaining Work & Deployment Guide
 
-> **Current state (as of March 31, 2026):** All code is written, server loads without errors, client builds successfully (1440 modules). No tests have been run. No database exists yet. This document is a complete, ordered checklist of everything left to do.
+> **Historical note:** this list describes 31 March 2026. For the present state see the README and `docs/SRS.md`.
+>
+> **State on March 31, 2026:** All code is written, server loads without errors, client builds successfully (1440 modules). No tests have been run. No database exists yet. This document is a complete, ordered checklist of everything left to do.
 
 ---
 

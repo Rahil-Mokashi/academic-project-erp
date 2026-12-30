@@ -621,7 +621,7 @@ const StudentDashboard = () => {
           onLogout={handleLogout}
         />
 
-        <main className="dashboard-main">
+        <main className="dashboard-main" tabIndex={0} aria-label="Content">
           <div className="page-heading">
             <h1>My work</h1>
             <p>Projects, reviews and everything around them.</p>
@@ -1153,7 +1153,7 @@ const StudentDashboard = () => {
 
                                         {/* Upload file to phase */}
                                         <div className="phase-file-upload" style={{ marginTop: '6px' }}>
-                                          <input type="file" multiple onChange={e => setPhaseFileInputs(prev => ({ ...prev, [phase.id]: Array.from(e.target.files) }))} style={{ fontSize: '0.75rem' }} disabled={uploadingPhaseFile === phase.id} />
+                                          <input type="file" aria-label={`Files for ${phase.phaseName}`} multiple onChange={e => setPhaseFileInputs(prev => ({ ...prev, [phase.id]: Array.from(e.target.files) }))} style={{ fontSize: '0.75rem' }} disabled={uploadingPhaseFile === phase.id} />
                                           {phaseFileInputs[phase.id]?.length > 0 && (
                                             <Button variant="outline" size="sm" style={{ marginTop: '4px' }} icon={<Upload size={12} />} onClick={() => handlePhaseFileUpload(project.id, phase.id)} loading={uploadingPhaseFile === phase.id} disabled={uploadingPhaseFile === phase.id}>
                                               {uploadingPhaseFile === phase.id ? 'Uploading…' : `Upload ${phaseFileInputs[phase.id].length} file(s)`}

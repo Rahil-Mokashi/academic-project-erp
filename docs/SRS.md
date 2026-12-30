@@ -377,17 +377,24 @@ A cloud-based web application that serves as a private repository for the colleg
 ### Announcements *(new)*
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/announcements` | Create branch announcement (teacher) |
-| GET | `/api/announcements/branch/:branch` | Get announcements for branch |
-| DELETE | `/api/announcements/:id` | Delete announcement (author/admin) |
+| POST | `/api/announcements` | Create branch announcement (teacher/admin) |
+| GET | `/api/announcements` | Own branch for students; `?branch=` for staff |
+| DELETE | `/api/announcements/:id` | *(planned)* Delete announcement |
 
 ### Admin *(new)*
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/api/admin/overview` | College-wide stats for admin dashboard |
+| GET | `/api/admin/approvals` | Teacher and expert accounts waiting for approval |
+| PATCH | `/api/admin/approvals/:id` | Approve or reject one |
+| GET | `/api/projects/similar` | Topic check for a new idea (student) |
+| GET | `/api/projects/overlaps` | Waiting projects and what they resemble (staff) |
+| GET | `/api/passport/:userId` | Skill Passport |
+| GET/POST/DELETE | `/api/passport/share` | Own share link: status, create or replace, switch off |
+| GET | `/api/public/passport/:token` | Shared passport, no login |
+| GET | `/api/admin/overview` *(planned)* | College-wide stats for admin dashboard |
 | PATCH | `/api/admin/projects/:id/mentor` | Assign/reassign mentor to project |
-| GET | `/api/admin/plagiarism-flags` | Get all flagged similar projects |
-| PATCH | `/api/admin/plagiarism-flags/:id` | Mark flag as reviewed |
+| GET | `/api/admin/plagiarism-flags` | *(not built; see `/api/projects/overlaps`)* Get all flagged similar projects |
+| PATCH | `/api/admin/plagiarism-flags/:id` | *(not built; see `/api/projects/overlaps`)* Mark flag as reviewed |
 | GET | `/api/admin/reports/:type` | Generate report (department/student/mentor) |
 
 ---

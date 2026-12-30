@@ -1421,3 +1421,4 @@
 .task-board > .phase-track { margin-bottom: 1.25rem; }
 .kanban-phase-number { font-size: 0.75rem; color: var(--text-secondary); white-space: nowrap; }
 .phases-section > .phase-track { margin-bottom: 1rem; }
+.dashboard-main:focus-visible { outline-offset: -2px; }

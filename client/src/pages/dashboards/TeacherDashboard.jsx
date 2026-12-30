@@ -479,7 +479,7 @@ const TeacherDashboard = () => {
           onLogout={handleLogout}
         />
 
-        <main className="dashboard-main">
+        <main className="dashboard-main" tabIndex={0} aria-label="Content">
           <header className="dashboard-header">
             <div>
               <h1>{selectedBranch} projects</h1>
@@ -916,7 +916,7 @@ const TeacherDashboard = () => {
                               </div>
                               <div style={{ flex: 1, minWidth: '150px' }}>
                                 <label style={{ fontSize: '0.75rem', display: 'block', marginBottom: '4px' }}>Files</label>
-                                <input type="file" multiple onChange={e => setMentorUploadFiles(Array.from(e.target.files))} style={{ fontSize: '0.8125rem' }} />
+                                <input type="file" aria-label="Files to upload" multiple onChange={e => setMentorUploadFiles(Array.from(e.target.files))} style={{ fontSize: '0.8125rem' }} />
                               </div>
                               <Button variant="primary" size="sm" onClick={handleMentorDocUpload} loading={uploadingMentorDocs} disabled={uploadingMentorDocs || !mentorUploadPhase || mentorUploadFiles.length === 0}>
                                 <Upload size={14} /> Upload
