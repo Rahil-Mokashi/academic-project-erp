@@ -6,6 +6,10 @@ import { z } from 'zod';
 // see server/src/validators/schemas.js. Keep it framework-agnostic: no
 // Express/React imports here.
 
+// Sign-in accepts an email or a PRN, so a PRN that looks like somebody's email
+// could lock that person out.
+const prnField = z.string().max(50).refine((v) => !v.includes('@'), 'A PRN cannot contain @');
+
 // ─── Auth Schemas ───
 export const signupSchema = z.object({
     username: z.string().min(2, 'Username must be at least 2 characters').max(100),
@@ -19,7 +23,7 @@ export const signupSchema = z.object({
     // server/scripts/create-admin.js, never through the public sign-up form.
     role: z.enum(['student', 'teacher', 'expert']).optional().default('student'),
     branch: z.string().max(50).optional(),
-    prn: z.string().max(50).optional(),
+    prn: prnField.optional(),
     mobile: z.string().max(20).optional(),
     year: z.string().max(10).optional(),
 });
@@ -64,7 +68,7 @@ export const updateProfileSchema = z.object({
     mobile: z.string().max(20).optional(),
     skills: z.array(z.string().trim().min(1).max(60)).max(30, 'List at most 30 skills').optional(),
     year: z.string().max(10).optional(),
-    prn: z.string().max(50).optional(),
+    prn: prnField.optional(),
 });
 
 // ─── Project Schemas ───

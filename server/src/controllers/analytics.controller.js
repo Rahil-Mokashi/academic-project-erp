@@ -89,7 +89,7 @@ const getDepartmentStats = async (req, res) => {
         if (studentIds.length > 0) {
             const branchProjects = await db.select()
                 .from(projects)
-                .where(inArray(projects.studentId, studentIds));
+                .where(and(inArray(projects.studentId, studentIds), visibleTo(req.user)));
 
             totalProjects = branchProjects.length;
             approvedProjects = branchProjects.filter((p) => p.status === 'approved').length;

@@ -12,9 +12,10 @@ const JWT_REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
  */
 function secretFrom(name) {
     const value = process.env[name];
-    if (value) return value;
+    // The examples in .env.example start with "your-" and are public.
+    if (value && !(process.env.NODE_ENV === 'production' && value.startsWith('your-'))) return value;
     if (process.env.NODE_ENV === 'production') {
-        throw new Error(`${name} must be set in production.`);
+        throw new Error(`${name} must be set to a private value in production.`);
     }
     logger.warn('AUTH', `${name} is not set. Using a random one until the next restart.`);
     return crypto.randomBytes(32).toString('hex');
@@ -22,6 +23,10 @@ function secretFrom(name) {
 
 const JWT_SECRET = secretFrom('JWT_SECRET');
 const JWT_REFRESH_SECRET = secretFrom('JWT_REFRESH_SECRET');
+if (process.env.NODE_ENV === 'production' && JWT_SECRET === JWT_REFRESH_SECRET) {
+    // With one shared secret a 7-day refresh token would pass as an access token.
+    throw new Error('JWT_SECRET and JWT_REFRESH_SECRET must be different.');
+}
 
 function generateAccessToken(payload) {
     return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });

@@ -197,7 +197,7 @@ const IndustryExpertDashboard = () => {
             <div className="analytics-header">
               <div className="section-heading">
                 <h2>Branch figures</h2>
-                <p>How many projects a branch has, and in which domains</p>
+                <p>How many public projects a branch has, and in which domains</p>
               </div>
               <label className="analytics-filter-label">
                 Branch

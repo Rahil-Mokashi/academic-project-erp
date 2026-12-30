@@ -1,7 +1,8 @@
 const { eq, ilike, or, and, ne } = require('drizzle-orm');
 const { getDB } = require('../config/db');
 const { users } = require('../db/schema');
-const { withoutContact } = require('../policies/project.policy');
+const { withoutContact, isStaff } = require('../policies/project.policy');
+const { isUniqueViolation } = require('../utils/dbErrors');
 const logger = require('../utils/logger');
 
 /**
@@ -92,6 +93,9 @@ const updateProfile = async (req, res) => {
             user: updated,
         });
     } catch (error) {
+        if (isUniqueViolation(error)) {
+            return res.status(400).json({ message: 'That PRN belongs to another account.' });
+        }
         logger.error('USER', 'Profile update failed', error);
         res.status(500).json({ message: 'Internal Server Error.' });
     }
@@ -154,12 +158,10 @@ const searchUsers = async (req, res) => {
             branch: users.branch,
         })
             .from(users)
-            .where(
-                or(
-                    ilike(users.username, searchTerm),
-                    ilike(users.email, searchTerm)
-                )
-            )
+            // Matching on email would let an expert work out addresses they are not shown.
+            .where(isStaff(req.user)
+                ? or(ilike(users.username, searchTerm), ilike(users.email, searchTerm))
+                : ilike(users.username, searchTerm))
             .limit(20);
 
         res.status(200).json({ users: result.map((user) => withoutContact(req.user, user)) });

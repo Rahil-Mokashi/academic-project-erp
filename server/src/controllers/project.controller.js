@@ -234,7 +234,7 @@ const getAllProjects = async (req, res) => {
 
         res.status(200).json({
             message: 'Projects retrieved successfully',
-            projects: filtered,
+            projects: isStaff(req.user) ? filtered : filtered.map(({ studentEmail, ...project }) => project),
             pagination: {
                 page: pageNum,
                 limit: limitNum,
@@ -382,6 +382,9 @@ const updateProject = async (req, res) => {
         if (!canEditProject(req.user, project)) {
             return res.status(403).json({ message: 'You are not allowed to change this project.' });
         }
+        if (visibility && visibility !== project.visibility && project.studentId !== req.user.id) {
+            return res.status(403).json({ message: 'Only the project owner can change who sees it.' });
+        }
 
         const updateData = { updatedAt: new Date() };
         if (title) updateData.title = title;
@@ -423,8 +426,13 @@ const deleteProject = async (req, res) => {
             return res.status(403).json({ message: 'You are not allowed to delete this project.' });
         }
 
-        // Delete files from R2
         const files = await db.select().from(projectFiles).where(eq(projectFiles.projectId, projectId));
+
+        // Forks are other students' work: they stay, without the link back.
+        await db.update(projects).set({ forkedFromId: null }).where(eq(projects.forkedFromId, projectId));
+        await db.delete(projects).where(eq(projects.id, projectId)); // phases, files and members cascade
+
+        // Stored files go last, so a failed delete cannot leave a project without its files.
         for (const file of files) {
             try {
                 await deleteFromR2(file.r2Key);
@@ -432,9 +440,6 @@ const deleteProject = async (req, res) => {
                 logger.warn('FILE', `Failed to delete R2 object: ${file.r2Key}`, err.message);
             }
         }
-
-        // Cascade delete handled by DB constraints
-        await db.delete(projects).where(eq(projects.id, projectId));
 
         logger.success('PROJECT', `Project id=${projectId} deleted`, `user=${req.user.id}`);
         res.status(200).json({ message: 'Project deleted successfully.' });

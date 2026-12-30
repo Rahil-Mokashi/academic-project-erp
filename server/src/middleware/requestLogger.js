@@ -1,5 +1,8 @@
 const logger = require('../utils/logger');
 
+// Reset and passport links work for whoever holds them, so they stay out of the logs.
+const withoutTokens = (url) => url.replace(/(\/reset-password\/|\/public\/passport\/)[^/?]+/gi, '$1[hidden]');
+
 /**
  * HTTP request/response logging middleware.
  * Logs every incoming request and its completed response with timing and user info.
@@ -14,7 +17,7 @@ function requestLogger(req, res, next) {
     const originalEnd = res.end.bind(res);
     res.end = function (...args) {
         const ms = Date.now() - start;
-        logger.http(req.method, req.originalUrl, res.statusCode, ms, user);
+        logger.http(req.method, withoutTokens(req.originalUrl), res.statusCode, ms, user);
         return originalEnd(...args);
     };
 

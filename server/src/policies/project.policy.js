@@ -10,7 +10,8 @@
  *   expert     public projects only                     never
  *
  * An approved project that its owner keeps private stays private: approval is a
- * teacher's decision about quality, visibility is the student's decision.
+ * teacher's decision about quality, visibility is the student's decision, so
+ * staff may edit a project but not change who sees it.
  */
 const { eq, and, or, sql } = require('drizzle-orm');
 const { projects } = require('../db/schema');
