@@ -16,6 +16,7 @@ const {
     deadlinesSchema,
     phaseNameSchema,
 } = require('../validators/schemas');
+const { getSimilarProjects, getOverlaps } = require('../controllers/similarity.controller');
 const {
     createProject,
     getAllProjects,
@@ -45,6 +46,10 @@ for (const name of ['id', 'phaseId', 'studentId']) router.param(name, requireNum
 
 // Search must come before :id to avoid conflict
 router.get('/search', authenticate, searchProjects);
+
+// FR12: has this topic been done here before?
+router.get('/similar', authenticate, authorize('student'), getSimilarProjects);
+router.get('/overlaps', authenticate, authorize('teacher', 'admin'), getOverlaps);
 
 // FR15: Overdue phases
 router.get('/overdue', authenticate, authorize('student', 'teacher', 'admin'), getOverduePhases);

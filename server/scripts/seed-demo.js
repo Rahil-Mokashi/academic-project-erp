@@ -36,6 +36,7 @@ async function seedDemo(db) {
     await change(1, { status: 'under_review' });
     await change(2, { status: 'needs_revision' });
     await change(4, { status: 'pending', visibility: 'private' });
+    await change(9, { title: 'Water Quality Monitoring with IoT Sensors', description: 'Sensors in overhead tanks report pH and turbidity every hour.', domainTags: ['IoT', 'Embedded Systems'], status: 'pending', visibility: 'private' });
 
     // Give finished phases believable dates, three weeks apart, instead of "today".
     const day = 24 * 60 * 60 * 1000;

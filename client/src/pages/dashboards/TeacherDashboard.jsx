@@ -34,6 +34,7 @@ import Button from '../../components/ui/Button'
 import ApprovalsPanel from './ApprovalsPanel'
 import AnnouncementsPanel from './AnnouncementsPanel'
 import StudentReviewDialog from './StudentReviewDialog'
+import { SharedTerms } from './TopicCheck'
 import PhaseTrack from '../../components/ui/PhaseTrack'
 import StatusChip from '../../components/ui/StatusChip'
 import DocPreview from '../../components/ui/DocPreview'
@@ -189,6 +190,15 @@ const TeacherDashboard = () => {
     }
     fetchMentorRequests()
   }, [user])
+
+  // FR12: earlier projects that resemble the ones waiting for review
+  const [overlaps, setOverlaps] = useState({})
+  useEffect(() => {
+    if (!selectedBranch) return
+    projectAPI.getOverlaps({ branch: selectedBranch })
+      .then(({ data }) => setOverlaps(Object.fromEntries(data.overlaps.map(o => [o.projectId, o.matches]))))
+      .catch(() => { /* a hint only */ })
+  }, [selectedBranch])
 
   // Fetch categories
   useEffect(() => {
@@ -1032,6 +1042,12 @@ const TeacherDashboard = () => {
                             <span>{item.projectTitle}</span>
                             <p>{item.detail}</p>
                           </div>
+                          {(overlaps[item.id] || []).map(match => (
+                            <div key={match.id} className="topic-overlap">
+                              <span>Resembles <strong>{match.title}</strong> by {match.studentName} ({match.uniqueProjectId})</span>
+                              {match.sharedTerms.length > 0 && <SharedTerms terms={match.sharedTerms} />}
+                            </div>
+                          ))}
                           <div className="review-meta">
                             <span>{item.due}</span>
                             <small>{item.timeAgo}</small>

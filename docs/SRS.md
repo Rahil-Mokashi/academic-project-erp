@@ -91,7 +91,9 @@ A cloud-based web application that serves as a private repository for the colleg
 
 - ✅ **FR10 - Cross-Department Visibility:** Any user can browse "public" projects across all departments. Students can discover past projects for inspiration before proposing their own topic.
 - ✅ **FR11 - Advanced Search:** Search by title, description keyword, domain tag, branch, year, or student name. Supports combined filters and pagination.
-- ⬜ **FR12 - Duplicate/Plagiarism Detection:** When a student submits a new project title, the system checks similarity against all existing project titles in the same branch. If similarity > 70%, a warning is shown (not blocked) and the teacher is flagged.
+- ✅ **FR12 - Topic Check:** While a student types a new title and description, up to three similar projects are shown with the words they share. It informs and never blocks. Private projects are mentioned without their title. Teachers see the pairs in the review queue. It compares topics, not text, so it is not a plagiarism check.
+  - Method: TF-IDF cosine over an inverted index, plus edit distance for nearly identical titles (`server/src/services/similarity.js`).
+  - Measured with `npm run eval:similarity` on 40 invented pairs. Thresholds were chosen on 20 of them. On the other 20 it warned for 7 of 10 similar pairs and gave 0 false warnings for 10 different ones. The misses use different words for the same idea. This is a small hand-made set, not an accuracy claim.
 
 ### 3.4 Deadline & Progress Tracking
 

@@ -1,0 +1,17 @@
+.topic-check {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  background: var(--accent-subtle);
+  border-radius: var(--radius-md);
+}
+
+.topic-check h3 { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; }
+.topic-check p { font-size: 0.875rem; }
+.topic-check ul { list-style: none; display: grid; gap: 0.625rem; }
+.topic-check li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 0.625rem; border-top: 1px solid var(--border-secondary); }
+.topic-check strong { font-size: 0.9375rem; font-weight: 600; }
+
+.shared-terms { font-size: 0.8125rem; }
+.shared-terms mark { background: none; color: var(--text-primary); font-weight: 600; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.topic-overlap { display: grid; gap: 0.25rem; margin-top: 0.5rem; font-size: 0.8125rem; }

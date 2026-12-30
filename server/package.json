@@ -7,6 +7,7 @@
     "start": "node -r ./scripts/dns-fix.js src/index.js",
     "dev": "node --watch -r ./scripts/dns-fix.js src/index.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
+    "eval:similarity": "node scripts/eval-similarity.js",
     "test:api": "node scripts/test-api-embedded.js",
     "demo": "node scripts/demo.js",
     "db:migrate": "node -r ./scripts/dns-fix.js scripts/migrate.js",

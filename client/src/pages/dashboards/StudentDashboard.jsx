@@ -37,6 +37,7 @@ import Dialog from '../../components/ui/Dialog'
 import PhaseTrack from '../../components/ui/PhaseTrack'
 import StatusChip from '../../components/ui/StatusChip'
 import ReviewCard from '../../components/ui/ReviewCard'
+import TopicCheck from './TopicCheck'
 import AnnouncementsPanel from './AnnouncementsPanel'
 import { useAuth } from '../../context/AuthContext'
 import { projectAPI, feedbackAPI, userAPI, categoryAPI, analyticsAPI } from '../../services/api'
@@ -264,6 +265,13 @@ const StudentDashboard = () => {
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }
+  }
+
+  // From the topic check: what was typed stays in the form for later
+  const openInBrowse = (projectId) => {
+    setShowUploadModal(false)
+    setActiveSection('browse')
+    setTimeout(() => document.getElementById(`browse-${projectId}`)?.scrollIntoView({ block: 'center' }), 50)
   }
 
   const handleLogout = async () => {
@@ -814,7 +822,8 @@ const StudentDashboard = () => {
                         <label htmlFor="project-description">Project Description <span className="required">*</span></label>
                         <textarea id="project-description" className="form-textarea" rows="4" placeholder="Describe your project…" value={projectForm.description} onChange={(e) => setProjectForm({ ...projectForm, description: e.target.value })} required />
                       </div>
-                       <div className="form-group">
+                      <TopicCheck title={projectForm.projectName} description={projectForm.description} onOpen={openInBrowse} />
+                      <div className="form-group">
                         <label htmlFor="project-tags">Domain Tags (comma separated)</label>
                         <input type="text" id="project-tags" className="form-input" placeholder="e.g. React, Machine Learning" value={projectForm.domainTags} onChange={(e) => setProjectForm({ ...projectForm, domainTags: e.target.value })} />
                       </div>
@@ -1221,7 +1230,7 @@ const StudentDashboard = () => {
               ) : (
                 <div className="projects-list">
                   {publicProjects.map(project => (
-                    <div key={project.id} className="project-item" style={{ padding: '16px' }}>
+                    <div key={project.id} id={`browse-${project.id}`} className="project-item" style={{ padding: '16px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div>
                           <h5>{project.title}</h5>

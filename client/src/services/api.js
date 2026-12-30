@@ -121,6 +121,9 @@ export const projectAPI = {
     updatePhases: (id, phases) => api.patch(`/projects/${id}/phases`, { phases }),
     getByStudent: (studentId) => api.get(`/projects/student/${studentId}`),
     search: (params) => api.get('/projects/search', { params }),
+    // FR12: topic check
+    getSimilar: (params) => api.get('/projects/similar', { params }),
+    getOverlaps: (params) => api.get('/projects/overlaps', { params }),
     // FR3/33: Fork
     fork: (id) => api.post(`/projects/${id}/fork`),
     // FR7: Group invitations
